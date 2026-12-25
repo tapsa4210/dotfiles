@@ -92,8 +92,8 @@ If another display manager is enabled, disable it first. Reboot and choose **bsp
 | `Super + B` / `E` / `M`   | Firefox / Files / Spotify      |
 | `Super + Q`               | Close window                   |
 | `Super + T`               | Toggle tiling / floating       |
-| `Super + F`               | Maximize below bar             |
-| `Super + Shift + F`       | Fullscreen                     |
+| `Super + F`               | Fullscreen                     |
+| `Super + Shift + F`       | Maximize below bar             |
 | `Super + H J K L`         | Focus window                   |
 | `Super + Shift + H J K L` | Swap windows                   |
 | `Super + Alt + H J K L`   | Resize window                  |

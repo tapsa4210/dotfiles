@@ -17,8 +17,6 @@ super + shift + e
 super + {_,shift + }{h,j,k,l}
     bspc node -{f,s} {west,south,north,east}
 
-super + f
-    ~/.config/bspwm/maximize
 
 # screenshots
 Print
@@ -65,5 +63,9 @@ super + F1
     ~/.config/bspwm/keys
 
 
-super + shift + f
+
+super + f
     bspc node -t '~fullscreen'
+
+super + shift + f
+    ~/.config/bspwm/maximize
