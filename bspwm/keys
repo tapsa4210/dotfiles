@@ -5,8 +5,8 @@ Super+D             Launcher
 Super+B / E / M     Firefox / Files / Spotify
 Super+Q             Close window
 Super+T             Tiling / floating
-Super+F             Maximize
-Super+Shift+F       Fullscreen
+Super+F             Fullscreen
+Super+Shift+F       Maximize
 Super+H J K L       Focus window
 Super+Shift+HJKL    Swap windows
 Super+Alt+HJKL      Resize window

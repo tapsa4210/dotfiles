@@ -8,18 +8,12 @@ if [ -f "$flag" ]; then
   rm -f "$flag"
   : > "$save"
   for w in $(bspc query -N -d focused -n .window.floating); do
-    m="$dir/bspwm-max-$w"
-    [ -f "$m" ] && { sed -i "s/^floating/tiled/" "$m"; continue; }
     bspc query -T -n "$w" | jq -r --arg w "$w" \
       '.client.floatingRectangle | "\($w) \(.x) \(.y) \(.width) \(.height)"' >> "$save"
     bspc node "$w" -t tiled
   done
 else
   touch "$flag"
-  for w in $(bspc query -N -d focused -n .window.floating); do
-    m="$dir/bspwm-max-$w"
-    [ -f "$m" ] && sed -i "s/^tiled/floating/" "$m"
-  done
   for w in $(bspc query -N -d focused -n .window.tiled); do
     bspc node "$w" -t floating
   done
