@@ -4,6 +4,8 @@ Super+Return        Terminal
 Super+D             Launcher
 Super+B / E / M     Firefox / Files / Spotify
 Super+Q             Close window
+Super+N             Minimize window
+Super+Shift+N       Restore window
 Super+T             Tiling / floating
 Super+F             Fullscreen
 Super+Shift+F       Maximize
@@ -16,5 +18,7 @@ Print               Screenshot
 Shift+Print         Screenshot area
 Super+Escape        Lock
 Super+X             Power menu
+Super+Tab           Window switcher
+Super+S             Scratchpad terminal
 Super+Shift+E       Log out
 LIST

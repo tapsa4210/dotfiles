@@ -45,7 +45,7 @@ sudo pacman -S --needed bspwm sxhkd polybar picom rofi dunst alacritty feh \
   brightnessctl pipewire pipewire-pulse wireplumber playerctl \
   networkmanager bluez bluez-utils blueman thunar gvfs firefox \
   fastfetch zsh starship zsh-autosuggestions zsh-syntax-highlighting \
-  ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols-mono gnome-themes-extra git
+  ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols-mono gnome-themes-extra git imagemagick
 ```
 
 Spotify is optional and comes from the AUR (see the warning above).
@@ -91,6 +91,8 @@ If another display manager is enabled, disable it first. Reboot and choose **bsp
 | `Super + D`               | Launcher                       |
 | `Super + B` / `E` / `M`   | Firefox / Files / Spotify      |
 | `Super + Q`               | Close window                   |
+| `Super + N`               | Minimize window                |
+| `Super + Shift + N`       | Restore minimized window       |
 | `Super + T`               | Toggle tiling / floating       |
 | `Super + F`               | Fullscreen                     |
 | `Super + Shift + F`       | Maximize below bar             |
@@ -102,6 +104,8 @@ If another display manager is enabled, disable it first. Reboot and choose **bsp
 | `Print` / `Shift + Print` | Screenshot / select area       |
 | `Super + Escape`          | Lock                           |
 | `Super + X`               | Power menu                     |
+| `Super + Tab`             | Window switcher                |
+| `Super + S`               | Scratchpad terminal            |
 | `Super + Shift + E`       | Log out                        |
 | `Super + F1`              | Shortcut list                  |
 

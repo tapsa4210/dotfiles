@@ -21,4 +21,5 @@ pgrep -x blueman-applet >/dev/null || blueman-applet &
 pgrep -f bspwm/battery-warn >/dev/null || "$HOME/.config/bspwm/battery-warn" &
 
 xset s 600 600
-pgrep -x xss-lock >/dev/null || xss-lock --transfer-sleep-lock -- i3lock --nofork -c 111111 &
+pgrep -x xss-lock >/dev/null || xss-lock --transfer-sleep-lock -- i3lock --nofork -c 111111 -i "$HOME/Kuvat/Tausta/lock.png" &
+bspc rule -a scratchpad state=floating sticky=on rectangle=1200x700+360+190

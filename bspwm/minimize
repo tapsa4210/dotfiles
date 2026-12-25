@@ -1,0 +1,17 @@
+#!/bin/sh
+stack="${XDG_RUNTIME_DIR:-/tmp}/bspwm-minimized"
+
+if [ "$1" != restore ]; then
+  id=$(bspc query -N -n focused.window) || exit
+  bspc node "$id" -g hidden=on && echo "$id" >> "$stack"
+  exit
+fi
+
+while [ -s "$stack" ]; do
+  id=$(tail -n1 "$stack")
+  sed -i '$d' "$stack"
+  bspc query -N -n "$id.hidden" >/dev/null || continue
+  bspc node "$id" -d focused 2>/dev/null
+  bspc node "$id" -g hidden=off -f
+  exit
+done

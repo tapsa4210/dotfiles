@@ -1,0 +1,24 @@
+#!/bin/sh
+find_window() {
+  xdotool search --class '^[Ss]potify$' 2>/dev/null |
+    while read -r w; do bspc query -N -n "$w.window" 2>/dev/null; done | head -n1
+}
+
+id=$(find_window)
+if [ -n "$id" ]; then
+  bspc node "$id" -f
+  exit
+fi
+
+if command -v spotify-launcher >/dev/null; then spotify-launcher & else spotify & fi
+
+for i in $(seq 100); do
+  id=$(find_window)
+  [ -n "$id" ] && break
+  sleep 0.2
+done
+[ -n "$id" ] || exit 1
+
+sleep 0.5
+bspc node "$id" -t floating
+xdotool windowsize "$id" 700 700 windowmove "$id" 610 190
