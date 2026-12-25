@@ -3,6 +3,7 @@ alacritty
 base
 base-devel
 blueman
+bluetui
 bluez
 bluez-utils
 brightnessctl
@@ -12,9 +13,11 @@ cava
 dunst
 efibootmgr
 fastfetch
+fd
 feh
 firefox
 flatpak
+fzf
 gamemode
 git
 github-cli
@@ -23,8 +26,12 @@ grub
 gvfs-nfs
 gvfs-smb
 i3lock
+imagemagick
+intel-ucode
 jq
 kdeconnect
+lazygit
+less
 lib32-gamemode
 lib32-vulkan-intel
 libnotify
@@ -36,7 +43,8 @@ linux-zen
 linux-zen-headers
 maim
 mpv
-nano
+ncdu
+neovim
 networkmanager
 noto-fonts
 noto-fonts-emoji
@@ -50,6 +58,7 @@ polybar
 popsicle
 power-profiles-daemon
 protontricks
+ripgrep
 rofi
 sof-firmware
 spotify
@@ -57,12 +66,12 @@ starship
 steam
 sxhkd
 tailscale
+tealdeer
 thunar
 ttf-jetbrains-mono-nerd
 ttf-nerd-fonts-symbols-mono
 ufw
 vesktop
-vim
 vulkan-intel
 wine
 wireplumber
@@ -74,6 +83,8 @@ xorg-xset
 xss-lock
 yay
 yazi
+zip
+zoxide
 zsh
 zsh-autosuggestions
 zsh-syntax-highlighting

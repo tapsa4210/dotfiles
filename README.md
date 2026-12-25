@@ -9,7 +9,8 @@ A lightweight, monochrome bspwm desktop for Arch Linux (X11), with tiling or flo
 - Lightweight: around 900 MB RAM in use at idle
 - Per-desktop tiling / floating toggle, shown in the bar
 - Maximize below the bar, or true fullscreen
-- Polybar with Spotify, volume, battery, clock and power menu
+- Polybar with Spotify, volume, battery, clock and minimized-window counter
+- Scratchpad terminal, window switcher, window minimizing and power menu
 - Matching launcher, notifications, terminal and fastfetch
 - Screenshots, media and brightness keys, lock screen, low-battery warning
 
@@ -45,7 +46,7 @@ sudo pacman -S --needed bspwm sxhkd polybar picom rofi dunst alacritty feh \
   brightnessctl pipewire pipewire-pulse wireplumber playerctl \
   networkmanager bluez bluez-utils blueman thunar gvfs firefox \
   fastfetch zsh starship zsh-autosuggestions zsh-syntax-highlighting \
-  ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols-mono gnome-themes-extra git imagemagick
+  ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols-mono gnome-themes-extra git imagemagick fzf zoxide
 ```
 
 Spotify is optional and comes from the AUR (see the warning above).
@@ -77,9 +78,11 @@ If another display manager is enabled, disable it first. Reboot and choose **bsp
 
 - **Wallpaper** (not included): put it at `~/Kuvat/Tausta/tausta.png`
   Source: [Wallhaven](https://wallhaven.cc/w/lqqz5r), original artwork "Blanc" on DeviantArt (slurpaza)
+- **Lock screen** image: `magick ~/Kuvat/Tausta/tausta.png -resize "1920x1080^" -gravity center -extent 1920x1080 ~/Kuvat/Tausta/lock.png`
 - **Screenshots** are saved to `~/Kuvat/Screenshots`
 - `Kuvat` is Finnish for Pictures; change the paths in `bspwm/bspwmrc` and `bspwm/screenshot` if you prefer
 - **Battery names** (`BAT0`, `ADP0`) are set in `polybar/config.ini`; check yours in `/sys/class/power_supply/`
+- `full-at = 97` in the same file suits a battery that stops at 97%; remove it if yours reaches 100%
 - On desktops without a battery, the battery module and warning disable themselves
 - **Firewall rules** are not included
 
