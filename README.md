@@ -58,6 +58,7 @@ cd ~/dotfiles
 mkdir -p ~/.config
 cp -r bspwm sxhkd polybar picom dunst rofi alacritty fastfetch ~/.config/
 cp zsh/zshrc ~/.zshrc
+chsh -s /usr/bin/zsh
 cp -r gtk-3.0 gtk-4.0 ~/.config/
 gsettings set org.gnome.desktop.interface color-scheme prefer-dark
 sudo mkdir -p /etc/X11/xorg.conf.d

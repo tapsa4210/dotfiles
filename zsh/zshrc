@@ -1,3 +1,8 @@
+HISTFILE=~/.zsh_history
+HISTSIZE=10000
+SAVEHIST=10000
+setopt share_history hist_ignore_dups
+
 autoload -Uz compinit && compinit
 
 alias ls='ls --color=auto'
