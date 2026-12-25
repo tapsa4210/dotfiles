@@ -57,7 +57,7 @@ super + e
     thunar
 
 super + m
-    command -v spotify-launcher >/dev/null && spotify-launcher || spotify
+    ~/.config/bspwm/spotify
 
 super + F1
     ~/.config/bspwm/keys
@@ -69,3 +69,16 @@ super + f
 
 super + shift + f
     ~/.config/bspwm/maximize
+
+super + s
+    ~/.config/bspwm/scratchpad
+
+
+super + Tab
+    rofi -show window
+
+super + n
+    ~/.config/bspwm/minimize
+
+super + shift + n
+    ~/.config/bspwm/minimize restore

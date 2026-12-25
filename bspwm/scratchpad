@@ -1,0 +1,10 @@
+#!/bin/sh
+id=$(xdotool search --class '^scratchpad$' 2>/dev/null | while read -r w; do bspc query -N -n "$w.window" 2>/dev/null; done | head -n1)
+
+if [ -z "$id" ]; then
+  alacritty --class scratchpad &
+elif bspc query -N -n "$id.hidden" >/dev/null; then
+  bspc node "$id" -g hidden=off -f
+else
+  bspc node "$id" -g hidden=on
+fi
