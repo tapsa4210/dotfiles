@@ -58,6 +58,8 @@ cd ~/dotfiles
 mkdir -p ~/.config
 cp -r bspwm sxhkd polybar picom dunst rofi alacritty fastfetch ~/.config/
 cp zsh/zshrc ~/.zshrc
+cp -r gtk-3.0 gtk-4.0 ~/.config/
+gsettings set org.gnome.desktop.interface color-scheme prefer-dark
 sudo mkdir -p /etc/X11/xorg.conf.d
 sudo cp zsh/30-touchpad.conf /etc/X11/xorg.conf.d/
 ```
@@ -78,7 +80,7 @@ If another display manager is enabled, disable it first. Reboot and choose **bsp
 - `Kuvat` is Finnish for Pictures; change the paths in `bspwm/bspwmrc` and `bspwm/screenshot` if you prefer
 - **Battery names** (`BAT0`, `ADP0`) are set in `polybar/config.ini`; check yours in `/sys/class/power_supply/`
 - On desktops without a battery, the battery module and warning disable themselves
-- **GTK dark theme** and firewall rules are not included
+- **Firewall rules** are not included
 
 ## Shortcuts
 
