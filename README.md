@@ -88,8 +88,11 @@ If another display manager is enabled, disable it first. Reboot and choose **bsp
 | Keys                      | Action                         |
 |---------------------------|--------------------------------|
 | `Super + Return`          | Terminal                       |
+| `Super + S`               | Scratchpad terminal            |
 | `Super + D`               | Launcher                       |
-| `Super + B` / `E` / `M`   | Firefox / Files / Spotify      |
+| `Super + Tab`             | Window switcher                |
+| `Super + B` / `E`         | Firefox / Files                |
+| `Super + M`               | Spotify (floating)             |
 | `Super + Q`               | Close window                   |
 | `Super + N`               | Minimize window                |
 | `Super + Shift + N`       | Restore minimized window       |
@@ -100,14 +103,12 @@ If another display manager is enabled, disable it first. Reboot and choose **bsp
 | `Super + Shift + H J K L` | Swap windows                   |
 | `Super + Alt + H J K L`   | Resize window                  |
 | `Super + 1-5`             | Switch desktop                 |
-| `Super + Backspace`       | Last desktop                   |
-| `Super + Ctrl + 1-5`      | Move window and follow         |
 | `Super + Shift + 1-5`     | Move window to desktop         |
+| `Super + Ctrl + 1-5`      | Move window and follow         |
+| `Super + Backspace`       | Last desktop                   |
 | `Print` / `Shift + Print` | Screenshot / select area       |
 | `Super + Escape`          | Lock                           |
 | `Super + X`               | Power menu                     |
-| `Super + Tab`             | Window switcher                |
-| `Super + S`               | Scratchpad terminal            |
 | `Super + Shift + E`       | Log out                        |
 | `Super + F1`              | Shortcut list                  |
 
