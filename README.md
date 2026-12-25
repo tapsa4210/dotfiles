@@ -72,6 +72,7 @@ If another display manager is enabled, disable it first. Reboot and choose **bsp
 ### 4. Adjust for your system
 
 - **Wallpaper** (not included): put it at `~/Kuvat/Tausta/tausta.png`
+  Source: [Wallhaven](https://wallhaven.cc/w/lqqz5r), original artwork "Blanc" on DeviantArt (slurpaza)
 - **Screenshots** are saved to `~/Kuvat/Screenshots`
 - `Kuvat` is Finnish for Pictures; change the paths in `bspwm/bspwmrc` and `bspwm/screenshot` if you prefer
 - **Battery names** (`BAT0`, `ADP0`) are set in `polybar/config.ini`; check yours in `/sys/class/power_supply/`
