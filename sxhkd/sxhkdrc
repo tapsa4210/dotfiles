@@ -82,3 +82,9 @@ super + n
 
 super + shift + n
     ~/.config/bspwm/minimize restore
+
+super + BackSpace
+    bspc desktop last -f
+
+super + ctrl + {1-5}
+    bspc node -d '^{1-5}' --follow
