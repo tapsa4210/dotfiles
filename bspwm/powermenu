@@ -1,9 +1,14 @@
 #!/bin/sh
 choice=$(printf '%s\n' Lock Suspend Logout Reboot Shutdown | rofi -dmenu -i -p Power)
+
+confirm() {
+  [ "$(printf '%s\n' No Yes | rofi -dmenu -i -p "$choice?")" = Yes ]
+}
+
 case $choice in
   Lock)     loginctl lock-session ;;
   Suspend)  systemctl suspend ;;
-  Logout)   bspc quit ;;
-  Reboot)   systemctl reboot ;;
-  Shutdown) systemctl poweroff ;;
+  Logout)   confirm && bspc quit ;;
+  Reboot)   confirm && systemctl reboot ;;
+  Shutdown) confirm && systemctl poweroff ;;
 esac

@@ -100,6 +100,8 @@ If another display manager is enabled, disable it first. Reboot and choose **bsp
 | `Super + Shift + H J K L` | Swap windows                   |
 | `Super + Alt + H J K L`   | Resize window                  |
 | `Super + 1-5`             | Switch desktop                 |
+| `Super + Backspace`       | Last desktop                   |
+| `Super + Ctrl + 1-5`      | Move window and follow         |
 | `Super + Shift + 1-5`     | Move window to desktop         |
 | `Print` / `Shift + Print` | Screenshot / select area       |
 | `Super + Escape`          | Lock                           |

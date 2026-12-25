@@ -1,0 +1,6 @@
+#!/bin/sh
+n=0
+for w in $(bspc query -N -n .hidden.window); do
+  [ "$(bspc query -T -n "$w" | jq -r .client.className)" = scratchpad ] || n=$((n + 1))
+done
+if [ "$n" -gt 0 ]; then printf '\357\213\221 %s\n' "$n"; else echo; fi
