@@ -107,4 +107,3 @@ If another display manager is enabled, disable it first. Reboot and choose **bsp
 ## Known issues
 
 - bspwm can crash if reloaded (`bspc wm -r`) several times in quick succession
-- The bar has no system tray, so tray-only apps have no icon
