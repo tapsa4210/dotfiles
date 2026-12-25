@@ -1,0 +1,19 @@
+#!/bin/sh
+w=$(bspc query -N -n focused.window) || exit
+save="${XDG_RUNTIME_DIR:-/tmp}/bspwm-max-$w"
+
+if [ -f "$save" ]; then
+  read -r state x y width height < "$save"
+  rm -f "$save"
+  if [ "$state" = floating ]; then
+    xdotool windowsize "$w" "$width" "$height" windowmove "$w" "$x" "$y"
+  else
+    bspc node "$w" -t "$state"
+  fi
+else
+  bspc query -T -n "$w" | jq -r '.client | "\(.state) \(.floatingRectangle | "\(.x) \(.y) \(.width) \(.height)")"' > "$save"
+  bspc node "$w" -t floating
+  border=$(bspc config -n "$w" border_width)
+  set -- $(bspc query -T -m | jq -r '"\(.rectangle.x) \(.rectangle.y + .padding.top) \(.rectangle.width) \(.rectangle.height - .padding.top)"')
+  xdotool windowmove "$w" "$1" "$2" windowsize "$w" $(($3 - 2 * border)) $(($4 - 2 * border))
+fi

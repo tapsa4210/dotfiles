@@ -1,0 +1,11 @@
+#!/bin/sh
+playerctl -p spotify --follow metadata --format '{{status}}|{{trunc(artist,20)}} - {{trunc(title,30)}}' 2>/dev/null |
+while IFS= read -r line; do
+  song=${line#*|}
+  case ${line%%|*} in
+    Playing) ;;
+    Paused) song="$song (paused)" ;;
+    *) echo; continue ;;
+  esac
+  printf '%%{F#ffffff}\357\206\274%%{F-} %s\n' "$song"
+done

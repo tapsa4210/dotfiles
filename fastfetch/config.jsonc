@@ -1,0 +1,24 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "logo": {
+    "type": "small",
+    "color": { "1": "#d0d0d0", "2": "#666666" },
+    "padding": { "right": 2 }
+  },
+  "display": {
+    "separator": "  ",
+    "color": { "keys": "#d0d0d0", "title": "#ffffff", "output": "#e0e0e0", "separator": "#666666" }
+  },
+  "modules": [
+    "title",
+    "separator",
+    { "type": "os", "key": "os ", "format": "{name}" },
+    { "type": "kernel", "key": "krn", "format": "{release}" },
+    { "type": "wm", "key": "wm ", "format": "{pretty-name}" },
+    { "type": "packages", "key": "pkg", "format": "{all}" },
+    { "type": "uptime", "key": "up " },
+    { "type": "memory", "key": "ram", "format": "{used} / {total}" },
+    { "type": "disk", "key": "dsk", "folders": "/", "format": "{size-used} / {size-total}" },
+    { "type": "battery", "key": "bat", "format": "{capacity}" }
+  ]
+}

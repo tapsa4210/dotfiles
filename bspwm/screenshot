@@ -1,0 +1,12 @@
+#!/bin/sh
+dir="$HOME/Kuvat/Screenshots"
+mkdir -p "$dir"
+file="$dir/$(date +%F_%H-%M-%S).png"
+
+if [ "$1" = area ]; then
+  maim -s -u "$file" || exit
+else
+  maim -u "$file" || exit
+fi
+xclip -selection clipboard -t image/png "$file"
+notify-send "Screenshot saved and copied" "$file"

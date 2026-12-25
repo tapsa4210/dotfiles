@@ -1,0 +1,17 @@
+#!/bin/sh
+bat=$(echo /sys/class/power_supply/BAT* | cut -d' ' -f1)
+warned=100
+while true; do
+  level=$(cat "$bat/capacity")
+  if [ "$(cat "$bat/status")" != Discharging ]; then
+    warned=100
+  else
+    for limit in 15 7; do
+      if [ "$level" -le "$limit" ] && [ "$warned" -gt "$limit" ]; then
+        notify-send -u critical -h string:x-dunst-stack-tag:battery "Battery low" "$level% left, plug in the charger"
+        warned=$limit
+      fi
+    done
+  fi
+  sleep 60
+done

@@ -1,0 +1,20 @@
+#!/bin/sh
+rofi -dmenu -i -p Keys <<'LIST'
+Super+Return        Terminal
+Super+D             Launcher
+Super+B / E / M     Firefox / Files / Spotify
+Super+Q             Close window
+Super+T             Tiling / floating
+Super+F             Maximize
+Super+Shift+F       Fullscreen
+Super+H J K L       Focus window
+Super+Shift+HJKL    Swap windows
+Super+Alt+HJKL      Resize window
+Super+1-5           Switch desktop
+Super+Shift+1-5     Move window to desktop
+Print               Screenshot
+Shift+Print         Screenshot area
+Super+Escape        Lock
+Super+X             Power menu
+Super+Shift+E       Log out
+LIST

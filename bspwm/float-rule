@@ -1,0 +1,3 @@
+#!/bin/sh
+d=$(bspc query -D -d focused --names)
+[ -f "${XDG_RUNTIME_DIR:-/tmp}/bspwm-float-$d" ] && echo state=floating

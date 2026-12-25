@@ -1,0 +1,24 @@
+[global]
+origin = top-right
+offset = (12, 40)
+width = 320
+font = monospace 11
+frame_width = 3
+frame_color = "#d0d0d0"
+corner_radius = 10
+
+[urgency_low]
+background = "#111111"
+foreground = "#e0e0e0"
+timeout = 4
+
+[urgency_normal]
+background = "#111111"
+foreground = "#e0e0e0"
+timeout = 6
+
+[urgency_critical]
+background = "#111111"
+foreground = "#ffffff"
+frame_color = "#ffffff"
+timeout = 0

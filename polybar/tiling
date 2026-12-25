@@ -1,0 +1,4 @@
+#!/bin/sh
+d=$(bspc query -D -d focused --names)
+if [ -f "${XDG_RUNTIME_DIR:-/tmp}/bspwm-float-$d" ]; then printf '\357\213\222 FLOAT\n'
+else printf '\357\200\211 TILE\n'; fi
