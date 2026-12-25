@@ -2,6 +2,7 @@
 
 A lightweight, monochrome bspwm desktop for Arch Linux (X11), with tiling or floating mode set separately for each desktop.
 
+![Desktop screenshot](screenshot.png)
 
 ## Features
 
