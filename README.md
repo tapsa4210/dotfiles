@@ -6,6 +6,7 @@ A lightweight, monochrome bspwm desktop for Arch Linux (X11), with tiling or flo
 
 ## Features
 
+- Lightweight: around 900 MB RAM in use at idle
 - Per-desktop tiling / floating toggle, shown in the bar
 - Maximize below the bar, or true fullscreen
 - Polybar with Spotify, volume, battery, clock and power menu
