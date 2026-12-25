@@ -5,11 +5,8 @@ save="${XDG_RUNTIME_DIR:-/tmp}/bspwm-max-$w"
 if [ -f "$save" ] && bspc query -N -n "$w.floating" >/dev/null; then
   read -r state x y width height < "$save"
   rm -f "$save"
-  if [ "$state" = floating ]; then
-    xdotool windowsize "$w" "$width" "$height" windowmove "$w" "$x" "$y"
-  else
-    bspc node "$w" -t "$state"
-  fi
+  xdotool windowsize "$w" "$width" "$height" windowmove "$w" "$x" "$y"
+  [ "$state" = floating ] || bspc node "$w" -t "$state"
 else
   bspc query -T -n "$w" | jq -r '.client | "\(.state) \(.floatingRectangle | "\(.x) \(.y) \(.width) \(.height)")"' > "$save"
   bspc node "$w" -t floating
