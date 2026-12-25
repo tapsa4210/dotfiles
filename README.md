@@ -77,6 +77,7 @@ If another display manager is enabled, disable it first. Reboot and choose **bsp
 - **Screenshots** are saved to `~/Kuvat/Screenshots`
 - `Kuvat` is Finnish for Pictures; change the paths in `bspwm/bspwmrc` and `bspwm/screenshot` if you prefer
 - **Battery names** (`BAT0`, `ADP0`) are set in `polybar/config.ini`; check yours in `/sys/class/power_supply/`
+- On desktops without a battery, the battery module and warning disable themselves
 - **GTK dark theme** and firewall rules are not included
 
 ## Shortcuts

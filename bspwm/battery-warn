@@ -1,5 +1,6 @@
 #!/bin/sh
 bat=$(echo /sys/class/power_supply/BAT* | cut -d' ' -f1)
+[ -d "$bat" ] || exit 0
 warned=100
 while true; do
   level=$(cat "$bat/capacity")
