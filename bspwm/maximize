@@ -2,7 +2,7 @@
 w=$(bspc query -N -n focused.window) || exit
 save="${XDG_RUNTIME_DIR:-/tmp}/bspwm-max-$w"
 
-if [ -f "$save" ]; then
+if [ -f "$save" ] && bspc query -N -n "$w.floating" >/dev/null; then
   read -r state x y width height < "$save"
   rm -f "$save"
   if [ "$state" = floating ]; then
