@@ -6,7 +6,7 @@ count() {
     bspc query -T -n "$w" | jq -e '.client.className == "scratchpad"' >/dev/null ||
       n=$((n + 1))
   done
-  if [ "$n" -gt 0 ]; then printf '\357\213\221 %s\n' "$n"; else echo; fi
+  if [ "$n" -gt 0 ]; then printf '\357\213\221 %s\n ' "$n"; else echo; fi
 }
 
 { echo; exec bspc subscribe node_flag node_remove; } |
