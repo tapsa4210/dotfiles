@@ -2,7 +2,8 @@
 # Switch the focused desktop between tiling and floating mode.
 # shellcheck source=lib.sh
 . "${0%/*}/lib.sh"
-desktop=$(focused_desktop)
+lock layout
+desktop=$(focused_desktop) || exit
 flag=$(float_flag "$desktop")
 save="$run_dir/bspwm-positions-$desktop"
 
@@ -21,7 +22,6 @@ if [ -f "$flag" ]; then
   done
 else
   # To floating: float everything, then restore the remembered positions
-  : >"$flag"
   for w in $(bspc query -N -d focused -n .window.tiled); do
     bspc node "$w" -t floating
   done
@@ -31,6 +31,8 @@ else
       xdotool windowsize "$w" "$width" "$height" windowmove "$w" "$x" "$y"
     done <"$save"
   fi
+  # Set the flag last: if interrupted, the next press finishes the job
+  : >"$flag"
 fi
 
 polybar-msg action tiling hook 0 >/dev/null 2>&1

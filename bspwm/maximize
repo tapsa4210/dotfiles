@@ -2,24 +2,32 @@
 # Toggle the focused window between maximized (below the bar) and its old state.
 # shellcheck source=lib.sh
 . "${0%/*}/lib.sh"
+lock layout
 w=$(bspc query -N -n focused.window) || exit
 save="$run_dir/bspwm-max-$w"
 
-if [ -f "$save" ] && bspc query -N -n "$w.floating" >/dev/null; then
-  read -r state x y width height <"$save"
-  rm -f "$save"
-  xdotool windowsize "$w" "$width" "$height" windowmove "$w" "$x" "$y"
-  [ "$state" = floating ] || bspc node "$w" -t "$state"
-  exit
-fi
-
-bspc query -T -n "$w" |
-  jq -r '.client | "\(.state) \(.floatingRectangle | "\(.x) \(.y) \(.width) \(.height)")"' >"$save"
-bspc node "$w" -t floating
-
+# The maximized geometry of this window
 border=$(bspc config -n "$w" border_width)
 read -r x y width height <<GEOMETRY
 $(bspc query -T -m | jq -r '"\(.rectangle.x) \(.rectangle.y + .padding.top) \(.rectangle.width) \(.rectangle.height - .padding.top)"')
 GEOMETRY
-xdotool windowmove "$w" "$x" "$y" \
-  windowsize "$w" $((width - 2 * border)) $((height - 2 * border))
+width=$((width - 2 * border)) height=$((height - 2 * border))
+
+current=$(bspc query -T -n "$w" |
+  jq -r '.client | "\(.state) \(.floatingRectangle | "\(.x) \(.y) \(.width) \(.height)")"')
+[ -n "$current" ] || exit
+
+# Restore only if the window is still maximized. If it has since been tiled,
+# moved or resized, the saved state is stale and gets replaced below
+if [ -f "$save" ] && [ "$current" = "floating $x $y $width $height" ]; then
+  read -r state x y width height <"$save"
+  xdotool windowsize "$w" "$width" "$height" windowmove "$w" "$x" "$y" || exit
+  [ "$state" = floating ] || bspc node "$w" -t "$state" || exit
+  rm -f "$save"
+  exit
+fi
+
+# Never keep a half-written state file
+echo "$current" >"$save.tmp" && mv "$save.tmp" "$save" || exit
+bspc node "$w" -t floating
+xdotool windowmove "$w" "$x" "$y" windowsize "$w" "$width" "$height"

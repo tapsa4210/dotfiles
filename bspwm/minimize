@@ -3,22 +3,30 @@
 # shellcheck source=lib.sh
 . "${0%/*}/lib.sh"
 stack="$run_dir/bspwm-minimized"
+lock minimize
 
 if [ "$1" != restore ]; then
   id=$(bspc query -N -n focused.window) || exit
-  bspc node "$id" -g hidden=on || exit
-  # The scratchpad has its own key, so it stays out of the restore stack
+  # The scratchpad has its own key, so it stays out of the restore stack.
+  # Record before hiding, so an interruption cannot strand a hidden window
   bspc query -T -n "$id" | jq -e '.client.className == "scratchpad"' >/dev/null ||
     echo "$id" >>"$stack"
-  exit
+  exec bspc node "$id" -g hidden=on
 fi
 
 while [ -s "$stack" ]; do
   id=$(tail -n1 "$stack")
-  sed -i '$d' "$stack"
   # Skip windows that were closed or already unhidden
-  bspc query -N -n "$id.hidden" >/dev/null || continue
+  bspc query -N -n "$id.hidden" >/dev/null || { sed -i '$d' "$stack"; continue; }
   bspc node "$id" -d focused 2>/dev/null
-  bspc node "$id" -g hidden=off -f
+  # Forget the window only after it is visible again
+  bspc node "$id" -g hidden=off -f && sed -i '$d' "$stack"
   exit
+done
+
+# Fallback: the list is lost or incomplete, so take any hidden window
+for id in $(bspc query -N -n .hidden.window); do
+  bspc query -T -n "$id" | jq -e '.client.className == "scratchpad"' >/dev/null && continue
+  bspc node "$id" -d focused 2>/dev/null
+  exec bspc node "$id" -g hidden=off -f
 done

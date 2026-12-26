@@ -34,7 +34,7 @@ A lightweight, monochrome bspwm desktop for Arch Linux (X11), with independent t
 
 ```sh
 sudo pacman -S --needed bspwm sxhkd polybar picom rofi dunst alacritty feh \
-  i3lock xss-lock xorg-server xorg-xset xf86-input-libinput \
+  i3lock xss-lock xorg-server xorg-xset xorg-xprop xf86-input-libinput \
   lightdm lightdm-gtk-greeter maim xclip xdotool jq libnotify \
   brightnessctl pipewire pipewire-pulse wireplumber playerctl \
   networkmanager bluez bluez-utils blueman thunar gvfs firefox \

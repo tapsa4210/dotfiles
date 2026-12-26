@@ -7,5 +7,7 @@ while IFS= read -r line; do
     Paused) song="$song (paused)" ;;
     *) echo; continue ;;
   esac
+  # A track name containing %{...} would be run as polybar markup
+  song=$(printf '%s\n' "$song" | sed 's/%{/% {/g')
   printf '%%{F#ffffff}\357\206\274%%{F-} %s\n' "$song"
 done
