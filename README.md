@@ -106,7 +106,7 @@ Wallpaper source: [Wallhaven](https://wallhaven.cc/w/lqqz5r). Original artwork "
 | `Super + D` | Launcher |
 | `Super + Tab` | Window switcher |
 | `Super + B` / `E` | Firefox / Files |
-| `Super + M` | Spotify (floating) |
+| `Super + M` | Spotify |
 | `Super + X` | Power menu |
 | `Super + F1` | Shortcut list |
 

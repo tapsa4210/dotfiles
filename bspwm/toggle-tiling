@@ -13,7 +13,7 @@ if [ -f "$flag" ]; then
   for w in $(bspc query -N -d focused -n .window.floating); do
     # Prints nothing for the windows that should stay floating
     geometry=$(bspc query -T -n "$w" | jq -r '.client
-      | select(.className != "scratchpad" and .className != "Spotify")
+      | select(.className != "scratchpad")
       | .floatingRectangle | "\(.x) \(.y) \(.width) \(.height)"')
     [ -n "$geometry" ] || continue
     echo "$w $geometry" >>"$save"
