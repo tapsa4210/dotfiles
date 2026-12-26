@@ -72,6 +72,6 @@ super + Escape
 super + x
     ~/.config/bspwm/powermenu
 super + shift + e
-    bspc quit
+    ~/.config/bspwm/powermenu Logout
 super + F1
     ~/.config/bspwm/keys

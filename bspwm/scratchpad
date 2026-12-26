@@ -2,10 +2,19 @@
 # Show or hide the drop-down terminal, starting it on first use.
 # shellcheck source=lib.sh
 . "${0%/*}/lib.sh"
+lock scratchpad
 id=$(find_window '^scratchpad$')
 
 if [ -z "$id" ]; then
-  alacritty --class scratchpad &
+  # A second press before the window appears must not open another one
+  term='^alacritty --class scratchpad$'
+  pgrep -u "$(id -u)" -f "$term" >/dev/null && exit
+  alacritty --class scratchpad 9>&- &
+  # Keep the lock until the new process is visible to pgrep (at most 1 s)
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    pgrep -u "$(id -u)" -f "$term" >/dev/null && break
+    sleep 0.1
+  done
 elif bspc query -N -n "$id.hidden" >/dev/null; then
   bspc node "$id" -g hidden=off -f
 else

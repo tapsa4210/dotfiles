@@ -79,6 +79,7 @@ xclip
 xdotool
 xf86-input-libinput
 xorg-server
+xorg-xprop
 xorg-xset
 xss-lock
 yay

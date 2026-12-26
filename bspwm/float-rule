@@ -2,4 +2,11 @@
 # bspwm external rule: new windows float on desktops in floating mode.
 # shellcheck source=lib.sh
 . "${0%/*}/lib.sh"
-[ -f "$(float_flag "$(focused_desktop)")" ] && echo state=floating
+# $4 lists what other rules decided, e.g. "desktop=^2 state=..."
+rule() { printf '%s\n' "$1" | tr ' ' '\n' | sed -n "s/^$2=//p"; }
+desktop=$(rule "$4" desktop)
+if [ -z "$desktop" ]; then
+  monitor=$(rule "$4" monitor)
+  desktop=${monitor:+$monitor:}focused
+fi
+[ -f "$(float_flag "$(bspc query -D -d "$desktop" --names)")" ] && echo state=floating

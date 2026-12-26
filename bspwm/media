@@ -7,12 +7,12 @@ notify() { notify-send -h string:x-dunst-stack-tag:media -t 1500 "$1" "$2"; }
 
 volume() {
   # %.0f rounds; %d would show 0.57 as 56%
-  notify Volume "$(wpctl get-volume $sink |
+  notify Volume "$(LC_ALL=C wpctl get-volume $sink |
     awk '{printf "%.0f%%%s", $2 * 100, $3 ? " (muted)" : ""}')"
 }
 
 microphone() {
-  case $(wpctl get-volume $source) in
+  case $(LC_ALL=C wpctl get-volume $source) in
     *MUTED*) notify Microphone Muted ;;
     *) notify Microphone On ;;
   esac

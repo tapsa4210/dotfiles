@@ -4,9 +4,11 @@ for bat in /sys/class/power_supply/BAT*; do break; done
 [ -d "$bat" ] || exit 0
 
 warned=100
-while true; do
-  read -r level <"$bat/capacity"
-  read -r status <"$bat/status"
+# Ends by itself after logout
+while pgrep -u "$(id -u)" -x bspwm >/dev/null; do
+  # sysfs reads can fail briefly, e.g. around suspend
+  read -r level <"$bat/capacity" && read -r status <"$bat/status" ||
+    { sleep 60; continue; }
   if [ "$status" != Discharging ]; then
     warned=100
   else

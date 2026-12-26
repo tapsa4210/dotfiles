@@ -3,8 +3,12 @@ config="$HOME/.config/bspwm"
 pictures="$HOME/Kuvat/Tausta"
 
 # Start a program unless it is already running
-start() { pgrep -x "$1" >/dev/null || "$@" & }
+uid=$(id -u)
+start() { pgrep -u "$uid" -x "$1" >/dev/null || { "$@" 9>&- & }; }
 
+# One reload at a time
+. "$config/lib.sh"
+lock reload
 
 
 # --- Desktops and appearance ---
@@ -17,24 +21,32 @@ feh --no-fehbg --bg-fill "$pictures/tausta.png"
 
 # --- Window rules ---
 bspc config external_rules_command "$config/float-rule"
+# Remove first, so a reload does not add a second copy
+bspc rule -r scratchpad
 bspc rule -a scratchpad state=floating sticky=on center=on rectangle=1200x700+0+0
 
 # --- Bar (restarted on every reload) ---
-pkill -x polybar
-pkill -f 'spotify --follow'
-pkill -f '^bspc subscribe (desktop_focus|node_flag)'
-while pgrep -x polybar >/dev/null; do sleep 0.2; done
-polybar main &
+pkill -u "$uid" -x polybar
+pkill -u "$uid" -f '^playerctl -p spotify --follow'
+pkill -u "$uid" -f '^bspc subscribe (desktop_focus|node_flag)'
+# Wait at most 5 s, so a hung bar cannot block the rest of this file
+tries=0
+while pgrep -u "$uid" -x polybar >/dev/null; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 25 ] || { pkill -KILL -u "$uid" -x polybar; break; }
+  sleep 0.2
+done
+polybar main 9>&- &
 # Refresh the TILE/FLOAT label when the focused desktop changes
-bspc subscribe desktop_focus |
-  while read -r _; do polybar-msg action tiling hook 0; done >/dev/null 2>&1 &
+sh -c 'bspc subscribe desktop_focus |
+  while read -r _; do polybar-msg action tiling hook 0; done' >/dev/null 2>&1 9>&- &
 
 # --- Background programs ---
 start sxhkd
 start picom
 start dunst
 start blueman-applet
-pgrep -f bspwm/battery-warn >/dev/null || "$config/battery-warn" &
+pgrep -u "$uid" -f '^/bin/sh .*/bspwm/battery-warn$' >/dev/null || { "$config/battery-warn" 9>&- & }
 
 # --- Idle lock ---
 xset s 600 600

@@ -2,9 +2,12 @@
 # Save a screenshot and copy it. Pass "area" to select a region.
 dir="$HOME/Kuvat/Screenshots"
 mkdir -p "$dir"
-file="$dir/$(date +%F_%H-%M-%S).png"
+file="$dir/$(date +%F_%H-%M-%S-%3N).png"
 
 [ "$1" = area ] && select=-s || select=
 maim -u $select "$file" || exit
-xclip -selection clipboard -t image/png "$file"
-notify-send "Screenshot saved and copied" "$file"
+if xclip -selection clipboard -t image/png "$file"; then
+  notify-send "Screenshot saved and copied" "$file"
+else
+  notify-send "Screenshot saved, copy failed" "$file"
+fi

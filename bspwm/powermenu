@@ -1,5 +1,6 @@
 #!/bin/sh
-choice=$(printf '%s\n' Lock Suspend Logout Reboot Shutdown | rofi -dmenu -i -p Power)
+# "powermenu Logout" skips the menu but still asks for confirmation
+choice=${1:-$(printf '%s\n' Lock Suspend Logout Reboot Shutdown | rofi -dmenu -i -p Power)}
 
 confirm() {
   [ "$(printf '%s\n' No Yes | rofi -dmenu -i -p "$choice?")" = Yes ]

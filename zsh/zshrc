@@ -1,7 +1,7 @@
 HISTFILE=~/.zsh_history
 HISTSIZE=10000
 SAVEHIST=10000
-setopt share_history hist_ignore_dups
+setopt share_history hist_ignore_dups hist_ignore_space
 
 autoload -Uz compinit && compinit
 
@@ -11,12 +11,15 @@ alias update='yay -Syu'
 
 export PATH="$PATH:$HOME/.local/bin"
 
-eval "$(starship init zsh)"
+(( $+commands[starship] )) && eval "$(starship init zsh)"
+(( $+commands[fzf] )) && source <(fzf --zsh)
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 
-source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
-source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+# Plugins go after the above; syntax highlighting must be the last one
+for plugin in zsh-autosuggestions zsh-syntax-highlighting; do
+  file=/usr/share/zsh/plugins/$plugin/$plugin.zsh
+  [[ -r $file ]] && source $file
+done
+unset plugin file
 
-fastfetch
-
-source <(fzf --zsh)
-eval "$(zoxide init zsh)"
+if (( $+commands[fastfetch] )); then fastfetch; fi
