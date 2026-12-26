@@ -89,8 +89,8 @@ magick ~/Kuvat/Tausta/tausta.png \
 
 - **Screenshots:** Saved to `~/Kuvat/Screenshots`.
 - **Paths:** `Kuvat` means Pictures in Finnish. Change paths in `bspwm/bspwmrc` and `bspwm/screenshot` if needed.
-- **Battery limit:** This laptop stops charging at 97%, so the bar and low-battery warnings treat 96% and up as 100%. Set `full_at=100` in `bspwm/lib.sh` if yours charges fully.
-- **Battery module:** Stays empty on systems without a battery.
+- **Battery names:** `BAT0` and `ADP0` are configured in `polybar/config.ini`. Check `/sys/class/power_supply/` for yours.
+- **Battery module:** Automatically disables itself on systems without a battery.
 - **Firewall:** Rules are not included.
 
 Wallpaper source: [Wallhaven](https://wallhaven.cc/w/lqqz5r). Original artwork "Blanc" by slurpaza on DeviantArt.
@@ -172,7 +172,7 @@ Check the available power supplies:
 ls /sys/class/power_supply/
 ```
 
-The bar reads the first `BAT*` entry found there, using `polybar/battery`.
+Update the battery and adapter names in `polybar/config.ini` to match your hardware.
 
 ### Brightness controls don't work
 

@@ -5,6 +5,8 @@ pictures="$HOME/Kuvat/Tausta"
 # Start a program unless it is already running
 start() { pgrep -x "$1" >/dev/null || "$@" & }
 
+
+
 # --- Desktops and appearance ---
 bspc monitor -d 1 2 3 4 5
 bspc config window_gap 12

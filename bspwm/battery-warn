@@ -1,13 +1,11 @@
 #!/bin/sh
 # Warn once at 15% and once at 7% while discharging.
-. "${0%/*}/lib.sh"
 for bat in /sys/class/power_supply/BAT*; do break; done
 [ -d "$bat" ] || exit 0
 
 warned=100
 while true; do
   read -r level <"$bat/capacity"
-  level=$(shown_level "$level")
   read -r status <"$bat/status"
   if [ "$status" != Discharging ]; then
     warned=100
