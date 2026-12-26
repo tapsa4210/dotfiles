@@ -1,15 +1,19 @@
 #!/bin/sh
-bat=$(echo /sys/class/power_supply/BAT* | cut -d' ' -f1)
+# Warn once at 15% and once at 7% while discharging.
+for bat in /sys/class/power_supply/BAT*; do break; done
 [ -d "$bat" ] || exit 0
+
 warned=100
 while true; do
-  level=$(cat "$bat/capacity")
-  if [ "$(cat "$bat/status")" != Discharging ]; then
+  read -r level <"$bat/capacity"
+  read -r status <"$bat/status"
+  if [ "$status" != Discharging ]; then
     warned=100
   else
     for limit in 15 7; do
       if [ "$level" -le "$limit" ] && [ "$warned" -gt "$limit" ]; then
-        notify-send -u critical -h string:x-dunst-stack-tag:battery "Battery low" "$level% left, plug in the charger"
+        notify-send -u critical -h string:x-dunst-stack-tag:battery \
+          "Battery low" "$level% left, plug in the charger"
         warned=$limit
       fi
     done

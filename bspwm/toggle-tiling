@@ -1,26 +1,36 @@
 #!/bin/sh
-dir="${XDG_RUNTIME_DIR:-/tmp}"
-d=$(bspc query -D -d focused --names)
-flag="$dir/bspwm-float-$d"
-save="$dir/bspwm-positions-$d"
+# Switch the focused desktop between tiling and floating mode.
+# shellcheck source=lib.sh
+. "${0%/*}/lib.sh"
+desktop=$(focused_desktop)
+flag=$(float_flag "$desktop")
+save="$run_dir/bspwm-positions-$desktop"
 
 if [ -f "$flag" ]; then
+  # Back to tiling: remember where the floating windows were
   rm -f "$flag"
-  : > "$save"
+  : >"$save"
   for w in $(bspc query -N -d focused -n .window.floating); do
-    case $(bspc query -T -n "$w" | jq -r .client.className) in scratchpad) continue ;; esac
-    bspc query -T -n "$w" | jq -r --arg w "$w" \
-      '.client.floatingRectangle | "\($w) \(.x) \(.y) \(.width) \(.height)"' >> "$save"
+    # Prints nothing for the windows that should stay floating
+    geometry=$(bspc query -T -n "$w" | jq -r '.client
+      | select(.className != "scratchpad" and .className != "Spotify")
+      | .floatingRectangle | "\(.x) \(.y) \(.width) \(.height)"')
+    [ -n "$geometry" ] || continue
+    echo "$w $geometry" >>"$save"
     bspc node "$w" -t tiled
   done
 else
-  touch "$flag"
+  # To floating: float everything, then restore the remembered positions
+  : >"$flag"
   for w in $(bspc query -N -d focused -n .window.tiled); do
     bspc node "$w" -t floating
   done
-  [ -f "$save" ] && while read -r w x y width height; do
-    bspc query -N -d focused -n "$w.floating" >/dev/null || continue
-    xdotool windowsize "$w" "$width" "$height"
-    xdotool windowmove "$w" "$x" "$y"
-  done < "$save"
+  if [ -f "$save" ]; then
+    while read -r w x y width height; do
+      bspc query -N -d focused -n "$w.floating" >/dev/null || continue
+      xdotool windowsize "$w" "$width" "$height" windowmove "$w" "$x" "$y"
+    done <"$save"
+  fi
 fi
+
+polybar-msg action tiling hook 0 >/dev/null 2>&1

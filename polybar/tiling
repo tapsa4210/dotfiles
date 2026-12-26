@@ -1,4 +1,8 @@
 #!/bin/sh
-d=$(bspc query -D -d focused --names)
-if [ -f "${XDG_RUNTIME_DIR:-/tmp}/bspwm-float-$d" ]; then printf '\357\213\222 FLOAT\n'
-else printf '\357\200\211 TILE\n'; fi
+# Prints the mode of the focused desktop. Run by polybar's IPC hook.
+. "$HOME/.config/bspwm/lib.sh"
+if [ -f "$(float_flag "$(focused_desktop)")" ]; then
+  printf '\357\213\222 FLOAT\n'
+else
+  printf '\357\200\211 TILE\n'
+fi
