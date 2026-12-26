@@ -1,16 +1,25 @@
 #!/bin/sh
+# Toggle the focused window between maximized (below the bar) and its old state.
+# shellcheck source=lib.sh
+. "${0%/*}/lib.sh"
 w=$(bspc query -N -n focused.window) || exit
-save="${XDG_RUNTIME_DIR:-/tmp}/bspwm-max-$w"
+save="$run_dir/bspwm-max-$w"
 
 if [ -f "$save" ] && bspc query -N -n "$w.floating" >/dev/null; then
-  read -r state x y width height < "$save"
+  read -r state x y width height <"$save"
   rm -f "$save"
   xdotool windowsize "$w" "$width" "$height" windowmove "$w" "$x" "$y"
   [ "$state" = floating ] || bspc node "$w" -t "$state"
-else
-  bspc query -T -n "$w" | jq -r '.client | "\(.state) \(.floatingRectangle | "\(.x) \(.y) \(.width) \(.height)")"' > "$save"
-  bspc node "$w" -t floating
-  border=$(bspc config -n "$w" border_width)
-  set -- $(bspc query -T -m | jq -r '"\(.rectangle.x) \(.rectangle.y + .padding.top) \(.rectangle.width) \(.rectangle.height - .padding.top)"')
-  xdotool windowmove "$w" "$1" "$2" windowsize "$w" $(($3 - 2 * border)) $(($4 - 2 * border))
+  exit
 fi
+
+bspc query -T -n "$w" |
+  jq -r '.client | "\(.state) \(.floatingRectangle | "\(.x) \(.y) \(.width) \(.height)")"' >"$save"
+bspc node "$w" -t floating
+
+border=$(bspc config -n "$w" border_width)
+read -r x y width height <<GEOMETRY
+$(bspc query -T -m | jq -r '"\(.rectangle.x) \(.rectangle.y + .padding.top) \(.rectangle.width) \(.rectangle.height - .padding.top)"')
+GEOMETRY
+xdotool windowmove "$w" "$x" "$y" \
+  windowsize "$w" $((width - 2 * border)) $((height - 2 * border))

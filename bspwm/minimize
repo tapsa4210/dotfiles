@@ -1,15 +1,22 @@
 #!/bin/sh
-stack="${XDG_RUNTIME_DIR:-/tmp}/bspwm-minimized"
+# Hide the focused window, or bring back the last hidden one with "restore".
+# shellcheck source=lib.sh
+. "${0%/*}/lib.sh"
+stack="$run_dir/bspwm-minimized"
 
 if [ "$1" != restore ]; then
   id=$(bspc query -N -n focused.window) || exit
-  bspc node "$id" -g hidden=on && echo "$id" >> "$stack"
+  bspc node "$id" -g hidden=on || exit
+  # The scratchpad has its own key, so it stays out of the restore stack
+  bspc query -T -n "$id" | jq -e '.client.className == "scratchpad"' >/dev/null ||
+    echo "$id" >>"$stack"
   exit
 fi
 
 while [ -s "$stack" ]; do
   id=$(tail -n1 "$stack")
   sed -i '$d' "$stack"
+  # Skip windows that were closed or already unhidden
   bspc query -N -n "$id.hidden" >/dev/null || continue
   bspc node "$id" -d focused 2>/dev/null
   bspc node "$id" -g hidden=off -f

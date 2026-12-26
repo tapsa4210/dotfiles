@@ -1,0 +1,27 @@
+#!/bin/sh
+# Focus Spotify, or start it as a centred floating window.
+# shellcheck source=lib.sh
+. "${0%/*}/lib.sh"
+class='^[Ss]potify$'
+
+id=$(find_window "$class")
+if [ -n "$id" ]; then
+  # Unhide first: a minimized window cannot be focused
+  bspc node "$id" -g hidden=off -f
+  exit
+fi
+
+if command -v spotify-launcher >/dev/null; then spotify-launcher & else spotify & fi
+
+# Spotify sets its window class late, so a bspc rule misses it: wait up to 20 s
+tries=100
+while [ -z "$id" ] && [ "$tries" -gt 0 ]; do
+  sleep 0.2
+  id=$(find_window "$class")
+  tries=$((tries - 1))
+done
+[ -n "$id" ] || exit 1
+
+sleep 0.5
+bspc node "$id" -t floating
+xdotool windowsize "$id" 700 700 windowmove "$id" 610 190

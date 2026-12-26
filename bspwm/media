@@ -1,20 +1,32 @@
 #!/bin/sh
+# Volume, microphone and brightness keys, each with a notification.
 sink=@DEFAULT_AUDIO_SINK@
-case "$1" in
-  up)     wpctl set-mute $sink 0; wpctl set-volume -l 1.0 $sink 5%+ ;;
-  down)   wpctl set-volume $sink 5%- ;;
-  mute)   wpctl set-mute $sink toggle ;;
-  mic)    wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle ;;
-  bright) brightnessctl -q set 5%+ ;;
-  dim)    brightnessctl -q -n1 set 5%- ;;
-esac
+source=@DEFAULT_AUDIO_SOURCE@
 
-case "$1" in
-  up|down|mute) title=Volume
-    msg=$(wpctl get-volume $sink | awk '{printf "%d%%", $2*100; if ($3) printf " (muted)"}') ;;
-  mic) title=Microphone
-    msg=$(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED && echo Muted || echo On) ;;
-  *) title=Brightness
-    msg=$(brightnessctl -m | cut -d, -f4) ;;
+notify() { notify-send -h string:x-dunst-stack-tag:media -t 1500 "$1" "$2"; }
+
+volume() {
+  # %.0f rounds; %d would show 0.57 as 56%
+  notify Volume "$(wpctl get-volume $sink |
+    awk '{printf "%.0f%%%s", $2 * 100, $3 ? " (muted)" : ""}')"
+}
+
+microphone() {
+  case $(wpctl get-volume $source) in
+    *MUTED*) notify Microphone Muted ;;
+    *) notify Microphone On ;;
+  esac
+}
+
+# brightnessctl -m prints the new level after changing it
+brightness() { notify Brightness "$(brightnessctl -m "$@" | cut -d, -f4)"; }
+
+case $1 in
+  up)     wpctl set-mute $sink 0; wpctl set-volume -l 1.0 $sink 5%+; volume ;;
+  down)   wpctl set-volume $sink 5%-; volume ;;
+  mute)   wpctl set-mute $sink toggle; volume ;;
+  mic)    wpctl set-mute $source toggle; microphone ;;
+  bright) brightness set 5%+ ;;
+  dim)    brightness -n1 set 5%- ;;
+  *)      echo "usage: ${0##*/} up|down|mute|mic|bright|dim" >&2; exit 2 ;;
 esac
-notify-send -h string:x-dunst-stack-tag:media -t 1500 "$title" "$msg"

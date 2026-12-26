@@ -1,3 +1,5 @@
 #!/bin/sh
-d=$(bspc query -D -d focused --names)
-[ -f "${XDG_RUNTIME_DIR:-/tmp}/bspwm-float-$d" ] && echo state=floating
+# bspwm external rule: new windows float on desktops in floating mode.
+# shellcheck source=lib.sh
+. "${0%/*}/lib.sh"
+[ -f "$(float_flag "$(focused_desktop)")" ] && echo state=floating

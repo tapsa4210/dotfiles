@@ -1,90 +1,77 @@
+# Keep bspwm/keys (Super+F1) in sync with this file.
+
+# --- Apps ---
 super + Return
     alacritty
+super + s
+    ~/.config/bspwm/scratchpad
 super + d
     rofi -show drun
-super + t
-    ~/.config/bspwm/toggle-tiling
+super + Tab
+    rofi -show window
+super + b
+    firefox
+super + e
+    thunar
+super + m
+    ~/.config/bspwm/spotify
+
+# --- Windows ---
 super + q
     bspc node -c
-super + {1-5}
-    bspc desktop -f '^{1-5}'
-super + shift + {1-5}
-    bspc node -d '^{1-5}'
-super + shift + e
-    bspc quit
+super + n
+    ~/.config/bspwm/minimize
+super + shift + n
+    ~/.config/bspwm/minimize restore
+super + t
+    ~/.config/bspwm/toggle-tiling
+super + f
+    bspc node -t '~fullscreen'
+super + shift + f
+    ~/.config/bspwm/maximize
 
 # focus, or swap with Shift
 super + {_,shift + }{h,j,k,l}
     bspc node -{f,s} {west,south,north,east}
 
+# resize
+super + alt + h
+    bspc node -z right -30 0 || bspc node -z left -30 0
+super + alt + j
+    bspc node -z bottom 0 30 || bspc node -z top 0 30
+super + alt + k
+    bspc node -z bottom 0 -30 || bspc node -z top 0 -30
+super + alt + l
+    bspc node -z right 30 0 || bspc node -z left 30 0
 
-# screenshots
+# --- Desktops ---
+super + {1-5}
+    bspc desktop -f '^{1-5}'
+super + shift + {1-5}
+    bspc node -d '^{1-5}'
+super + ctrl + {1-5}
+    bspc node -d '^{1-5}' --follow
+super + BackSpace
+    bspc desktop last -f
+
+# --- Screenshots ---
 Print
     ~/.config/bspwm/screenshot
 shift + Print
     ~/.config/bspwm/screenshot area
 
-# laptop keys
+# --- Laptop keys ---
 XF86Audio{RaiseVolume,LowerVolume,Mute,MicMute}
     ~/.config/bspwm/media {up,down,mute,mic}
-
 XF86MonBrightness{Up,Down}
     ~/.config/bspwm/media {bright,dim}
 
-# lock now
+# --- Session ---
 super + Escape
     loginctl lock-session
-
-# power menu
 super + x
     ~/.config/bspwm/powermenu
-
-# resize
-super + alt + h
-    bspc node -z right -30 0 || bspc node -z left -30 0
-super + alt + l
-    bspc node -z right 30 0 || bspc node -z left 30 0
-super + alt + k
-    bspc node -z bottom 0 -30 || bspc node -z top 0 -30
-super + alt + j
-    bspc node -z bottom 0 30 || bspc node -z top 0 30
-
-# apps
-super + b
-    firefox
-
-super + e
-    thunar
-
-super + m
-    spotify
-
+super + shift + e
+    bspc quit
 super + F1
     ~/.config/bspwm/keys
-
-
-
-super + f
-    bspc node -t '~fullscreen'
-
-super + shift + f
-    ~/.config/bspwm/maximize
-
-super + s
-    ~/.config/bspwm/scratchpad
-
-
-super + Tab
-    rofi -show window
-
-super + n
-    ~/.config/bspwm/minimize
-
-super + shift + n
-    ~/.config/bspwm/minimize restore
-
-super + BackSpace
-    bspc desktop last -f
-
-super + ctrl + {1-5}
-    bspc node -d '^{1-5}' --follow

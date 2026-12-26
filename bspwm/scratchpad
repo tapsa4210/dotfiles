@@ -1,5 +1,8 @@
 #!/bin/sh
-id=$(xdotool search --class '^scratchpad$' 2>/dev/null | while read -r w; do bspc query -N -n "$w.window" 2>/dev/null; done | head -n1)
+# Show or hide the drop-down terminal, starting it on first use.
+# shellcheck source=lib.sh
+. "${0%/*}/lib.sh"
+id=$(find_window '^scratchpad$')
 
 if [ -z "$id" ]; then
   alacritty --class scratchpad &
