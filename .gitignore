@@ -25,3 +25,5 @@
 !gtk-3.0/settings.ini
 !gtk-4.0/
 !gtk-4.0/settings.ini
+!fontconfig/
+!fontconfig/fonts.conf

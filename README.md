@@ -39,7 +39,7 @@ sudo pacman -S --needed bspwm sxhkd polybar picom rofi dunst alacritty feh \
   brightnessctl pipewire pipewire-pulse wireplumber playerctl \
   networkmanager bluez bluez-utils blueman thunar gvfs firefox \
   fastfetch zsh starship zsh-autosuggestions zsh-syntax-highlighting \
-  ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols-mono gnome-themes-extra git imagemagick fzf zoxide
+  ttf-jetbrains-mono-nerd ttf-ibmplex-mono-nerd ttf-nerd-fonts-symbols-mono gnome-themes-extra git imagemagick fzf zoxide
 ```
 
 Spotify and yay are optional AUR packages. Review AUR PKGBUILDs before installing or updating.
@@ -148,7 +148,7 @@ Wallpaper source: [Wallhaven](https://wallhaven.cc/w/lqqz5r). Original artwork "
 Make sure the required Nerd Fonts are installed:
 
 ```sh
-sudo pacman -S --needed ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols-mono
+sudo pacman -S --needed ttf-jetbrains-mono-nerd ttf-ibmplex-mono-nerd ttf-nerd-fonts-symbols-mono
 fc-cache -f
 ```
 
