@@ -2,7 +2,6 @@
 alacritty
 base
 base-devel
-blueman
 bluetui
 bluez
 bluez-utils
@@ -34,6 +33,7 @@ lazygit
 less
 lib32-gamemode
 lib32-vulkan-intel
+libatomic
 libnotify
 lightdm
 lightdm-gtk-greeter
@@ -42,6 +42,7 @@ linux-firmware
 linux-zen
 linux-zen-headers
 maim
+maplemono-nf
 mpv
 ncdu
 neovim
@@ -55,8 +56,6 @@ pipewire
 pipewire-pulse
 playerctl
 polybar
-popsicle
-power-profiles-daemon
 protontricks
 ripgrep
 rofi
@@ -84,8 +83,8 @@ xorg-xset
 xss-lock
 yay
 yazi
-zip
 zoxide
+zram-generator
 zsh
 zsh-autosuggestions
 zsh-syntax-highlighting
