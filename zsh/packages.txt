@@ -42,7 +42,6 @@ linux-firmware
 linux-zen
 linux-zen-headers
 maim
-maplemono-nf
 mpv
 ncdu
 neovim
@@ -67,6 +66,7 @@ sxhkd
 tailscale
 tealdeer
 thunar
+ttf-ibmplex-mono-nerd
 ttf-jetbrains-mono-nerd
 ttf-nerd-fonts-symbols-mono
 ufw
