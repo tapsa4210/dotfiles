@@ -14,7 +14,7 @@ super + b
 super + e
     thunar
 super + m
-    spotify
+    ~/.config/bspwm/spotify
 
 # --- Windows ---
 super + q

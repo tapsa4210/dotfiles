@@ -1,0 +1,12 @@
+#!/bin/sh
+# Show Spotify (even if minimized), or start it.
+# shellcheck source=lib.sh
+. "${0%/*}/lib.sh"
+
+id=$(find_window '^[Ss]potify$')
+if [ -n "$id" ]; then
+  # Unhide first: a minimized window cannot be focused
+  exec bspc node "$id" -g hidden=off -f
+fi
+
+if command -v spotify-launcher >/dev/null; then exec spotify-launcher; else exec spotify; fi
