@@ -20,7 +20,6 @@ fzf
 gamemode
 git
 github-cli
-glow
 gnome-themes-extra
 grub
 gvfs-nfs
@@ -36,9 +35,7 @@ lib32-gamemode
 lib32-vulkan-intel
 libatomic
 libnotify
-libqalculate
 libreoffice-fresh
-libreoffice-fresh-fi
 lightdm
 lightdm-gtk-greeter
 linux
@@ -61,7 +58,6 @@ playerctl
 polybar
 protontricks
 pulsemixer
-qbittorrent
 reflector
 ripgrep
 rofi
@@ -82,7 +78,6 @@ vulkan-intel
 wine
 wireplumber
 xclip
-xcolor
 xdotool
 xf86-input-libinput
 xorg-server
