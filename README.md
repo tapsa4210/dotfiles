@@ -89,7 +89,7 @@ magick ~/Kuvat/Tausta/tausta.png \
 
 - **Screenshots:** Saved to `~/Kuvat/Screenshots`.
 - **Paths:** `Kuvat` means Pictures in Finnish. Change paths in `bspwm/bspwmrc` and `bspwm/screenshot` if needed.
-- **Battery limit:** This laptop stops charging at 97%, so `polybar/battery` shows 96% and up as 100%. Set `full_at=100` there if yours charges fully.
+- **Battery limit:** This laptop stops charging at 97%, so the bar and low-battery warnings treat 96% and up as 100%. Set `full_at=100` in `bspwm/lib.sh` if yours charges fully.
 - **Battery module:** Stays empty on systems without a battery.
 - **Firewall:** Rules are not included.
 
