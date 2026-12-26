@@ -27,3 +27,5 @@
 !gtk-4.0/settings.ini
 !fontconfig/
 !fontconfig/fonts.conf
+*.bak
+*.orig

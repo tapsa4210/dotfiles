@@ -45,7 +45,6 @@ sh -c 'bspc subscribe desktop_focus |
 start sxhkd
 start picom
 start dunst
-start blueman-applet
 pgrep -u "$uid" -f '^/bin/sh .*/bspwm/battery-warn$' >/dev/null || { "$config/battery-warn" 9>&- & }
 
 # --- Idle lock ---

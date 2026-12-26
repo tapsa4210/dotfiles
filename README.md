@@ -37,7 +37,7 @@ sudo pacman -S --needed bspwm sxhkd polybar picom rofi dunst alacritty feh \
   i3lock xss-lock xorg-server xorg-xset xorg-xprop xf86-input-libinput \
   lightdm lightdm-gtk-greeter maim xclip xdotool jq libnotify \
   brightnessctl pipewire pipewire-pulse wireplumber playerctl \
-  networkmanager bluez bluez-utils blueman thunar gvfs firefox \
+  networkmanager bluez bluez-utils thunar gvfs firefox \
   fastfetch zsh starship zsh-autosuggestions zsh-syntax-highlighting \
   ttf-jetbrains-mono-nerd ttf-ibmplex-mono-nerd ttf-nerd-fonts-symbols-mono gnome-themes-extra git imagemagick fzf zoxide
 ```
@@ -54,7 +54,7 @@ cd ~/dotfiles
 
 mkdir -p ~/.config
 
-cp -r bspwm sxhkd polybar picom dunst rofi alacritty fastfetch ~/.config/
+cp -r bspwm sxhkd polybar picom dunst rofi alacritty fastfetch fontconfig ~/.config/
 cp zsh/zshrc ~/.zshrc
 cp -r gtk-3.0 gtk-4.0 ~/.config/
 
