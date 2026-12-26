@@ -8,7 +8,7 @@ if [ -f "$flag" ]; then
   rm -f "$flag"
   : > "$save"
   for w in $(bspc query -N -d focused -n .window.floating); do
-    case $(bspc query -T -n "$w" | jq -r .client.className) in scratchpad|Spotify) continue ;; esac
+    case $(bspc query -T -n "$w" | jq -r .client.className) in scratchpad) continue ;; esac
     bspc query -T -n "$w" | jq -r --arg w "$w" \
       '.client.floatingRectangle | "\($w) \(.x) \(.y) \(.width) \(.height)"' >> "$save"
     bspc node "$w" -t tiled

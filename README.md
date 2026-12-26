@@ -98,7 +98,36 @@ Wallpaper source: [Wallhaven](https://wallhaven.cc/w/lqqz5r). Original artwork "
 
 ## Shortcuts
 
+<<<<<<< HEAD
 ### Applications
+=======
+| Keys                      | Action                         |
+|---------------------------|--------------------------------|
+| `Super + Return`          | Terminal                       |
+| `Super + S`               | Scratchpad terminal            |
+| `Super + D`               | Launcher                       |
+| `Super + Tab`             | Window switcher                |
+| `Super + B` / `E`         | Firefox / Files                |
+| `Super + M`               | Spotify                        |
+| `Super + Q`               | Close window                   |
+| `Super + N`               | Minimize window                |
+| `Super + Shift + N`       | Restore minimized window       |
+| `Super + T`               | Toggle tiling / floating       |
+| `Super + F`               | Fullscreen                     |
+| `Super + Shift + F`       | Maximize below bar             |
+| `Super + H J K L`         | Focus window                   |
+| `Super + Shift + H J K L` | Swap windows                   |
+| `Super + Alt + H J K L`   | Resize window                  |
+| `Super + 1-5`             | Switch desktop                 |
+| `Super + Shift + 1-5`     | Move window to desktop         |
+| `Super + Ctrl + 1-5`      | Move window and follow         |
+| `Super + Backspace`       | Last desktop                   |
+| `Print` / `Shift + Print` | Screenshot / select area       |
+| `Super + Escape`          | Lock                           |
+| `Super + X`               | Power menu                     |
+| `Super + Shift + E`       | Log out                        |
+| `Super + F1`              | Shortcut list                  |
+>>>>>>> 5504b4d (remove floating spotify)
 
 | Keys | Action |
 |---|---|

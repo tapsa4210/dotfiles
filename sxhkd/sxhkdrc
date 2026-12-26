@@ -57,7 +57,7 @@ super + e
     thunar
 
 super + m
-    ~/.config/bspwm/spotify
+    spotify
 
 super + F1
     ~/.config/bspwm/keys
