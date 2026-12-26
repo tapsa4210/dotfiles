@@ -9,6 +9,7 @@ brightnessctl
 bspwm
 btop
 cava
+clipmenu
 dunst
 efibootmgr
 fastfetch
@@ -20,6 +21,7 @@ fzf
 gamemode
 git
 github-cli
+glow
 gnome-themes-extra
 grub
 gvfs-nfs
@@ -35,6 +37,9 @@ lib32-gamemode
 lib32-vulkan-intel
 libatomic
 libnotify
+libqalculate
+libreoffice-fresh
+libreoffice-fresh-fi
 lightdm
 lightdm-gtk-greeter
 linux
@@ -56,6 +61,8 @@ pipewire-pulse
 playerctl
 polybar
 protontricks
+pulsemixer
+reflector
 ripgrep
 rofi
 sof-firmware
@@ -66,6 +73,7 @@ sxhkd
 tailscale
 tealdeer
 thunar
+timeshift
 ttf-ibmplex-mono-nerd
 ttf-jetbrains-mono-nerd
 ttf-nerd-fonts-symbols-mono
@@ -83,6 +91,9 @@ xorg-xset
 xss-lock
 yay
 yazi
+yt-dlp
+zathura
+zathura-pdf-mupdf
 zoxide
 zram-generator
 zsh
