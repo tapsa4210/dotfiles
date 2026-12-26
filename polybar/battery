@@ -1,0 +1,18 @@
+#!/bin/sh
+# Battery level for polybar, stretched so this laptop's charge limit reads 100%.
+# Anything from full_at upwards shows 100%; lower levels are scaled to match.
+full_at=96
+for bat in ${1:-/sys/class/power_supply}/BAT*; do break; done
+[ -r "$bat/capacity" ] || { echo; exit 0; }
+
+read -r level <"$bat/capacity"
+read -r status <"$bat/status"
+shown=$(( (level * 100 + full_at / 2) / full_at ))
+[ "$shown" -gt 100 ] && shown=100
+
+if [ "$status" = Charging ]; then
+  icon='\357\203\247'
+else
+  icon='\357\211\200'
+fi
+printf "$icon %s%%\n" "$shown"
