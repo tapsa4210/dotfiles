@@ -9,7 +9,6 @@ brightnessctl
 bspwm
 btop
 cava
-clipmenu
 dunst
 efibootmgr
 fastfetch
@@ -62,6 +61,7 @@ playerctl
 polybar
 protontricks
 pulsemixer
+qbittorrent
 reflector
 ripgrep
 rofi
@@ -73,7 +73,6 @@ sxhkd
 tailscale
 tealdeer
 thunar
-timeshift
 ttf-ibmplex-mono-nerd
 ttf-jetbrains-mono-nerd
 ttf-nerd-fonts-symbols-mono
@@ -83,6 +82,7 @@ vulkan-intel
 wine
 wireplumber
 xclip
+xcolor
 xdotool
 xf86-input-libinput
 xorg-server
