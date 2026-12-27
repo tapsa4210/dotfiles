@@ -31,3 +31,4 @@
 !fontconfig/fonts.conf
 *.bak
 *.orig
+!screenshot-void.png

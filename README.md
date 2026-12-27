@@ -1,8 +1,14 @@
 # bspwm dotfiles
 
-A lightweight, monochrome bspwm desktop for Arch Linux (X11), with independent tiling and floating modes for each desktop.
+A lightweight, monochrome bspwm desktop for Arch Linux and Void Linux (X11), with independent tiling and floating modes for each desktop.
 
-![Desktop screenshot](screenshot.png)
+### Arch Linux
+
+![Arch Linux desktop](screenshot.png)
+
+### Void Linux
+
+![Void Linux desktop](screenshot-void.png)
 
 ## Features
 
@@ -31,7 +37,9 @@ A lightweight, monochrome bspwm desktop for Arch Linux (X11), with independent t
 
 ## Installation
 
-### Packages
+Install the packages for your distribution, copy the configurations, then follow the matching service setup.
+
+### Packages (Arch Linux)
 
 ```sh
 sudo pacman -S --needed bspwm sxhkd polybar picom rofi dunst alacritty feh \
@@ -44,6 +52,38 @@ sudo pacman -S --needed bspwm sxhkd polybar picom rofi dunst alacritty feh \
 ```
 
 Spotify and yay are optional AUR packages. Review AUR PKGBUILDs before installing or updating.
+
+### Packages (Void Linux)
+
+Use the glibc edition.
+
+```sh
+sudo xbps-install -Su
+sudo xbps-install -S bspwm sxhkd polybar picom rofi dunst alacritty feh \
+  i3lock xss-lock xorg-minimal mesa-dri xset xprop xsetroot xf86-input-libinput \
+  sddm maim xclip xdotool jq libnotify brightnessctl \
+  pipewire wireplumber libspa-bluetooth alsa-ucm-conf sof-firmware playerctl \
+  dbus elogind NetworkManager bluez Thunar gvfs firefox \
+  fastfetch zsh starship zsh-autosuggestions zsh-syntax-highlighting \
+  nerd-fonts-ttf nerd-fonts-symbols-ttf gnome-themes-extra git ImageMagick fzf zoxide
+```
+
+`zsh/packages-void.txt` lists everything installed on the author's machine.
+
+Spotify and Discord are optional. They are restricted packages, built with [`xbps-src`](https://github.com/void-linux/void-packages):
+
+```sh
+git clone --depth 1 https://github.com/void-linux/void-packages ~/void-packages
+cd ~/void-packages
+./xbps-src binary-bootstrap
+echo XBPS_ALLOW_RESTRICTED=yes >> etc/conf
+./xbps-src pkg spotify
+./xbps-src pkg discord
+sudo xbps-install -R hostdir/binpkgs/nonfree spotify discord
+echo "repository=$HOME/void-packages/hostdir/binpkgs/nonfree" | sudo tee /etc/xbps.d/20-local.conf
+```
+
+The `up` function in `zsh/zshrc` rebuilds both and then updates the system.
 
 ### Copy configurations
 
@@ -59,7 +99,7 @@ cp -r bspwm sxhkd polybar picom dunst rofi alacritty fastfetch fontconfig ~/.con
 cp zsh/zshrc ~/.zshrc
 cp -r gtk-3.0 gtk-4.0 ~/.config/
 
-chsh -s /usr/bin/zsh
+chsh -s "$(command -v zsh)"
 
 gsettings set org.gnome.desktop.interface color-scheme prefer-dark
 
@@ -79,15 +119,42 @@ printf '[Theme]\nCurrent=tapsa\n' | sudo tee /etc/sddm.conf.d/theme.conf
 sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/tapsa
 ```
 
-The last command is a preview. Press Ctrl+C to close it.
+The last command is a preview (the greeter may have a different name on your system). Press Ctrl+C to close it.
 
-### Enable services
+### Enable services (Arch Linux)
 
 ```sh
 sudo systemctl enable NetworkManager bluetooth sddm
 ```
 
 If another display manager is enabled, disable it first. Reboot and select **bspwm** at the login screen.
+
+### Enable services (Void Linux)
+
+PipeWire needs these links. `bspwm/bspwmrc` starts it on systems without systemd.
+
+```sh
+sudo mkdir -p /etc/pipewire/pipewire.conf.d
+sudo ln -s /usr/share/examples/wireplumber/10-wireplumber.conf /etc/pipewire/pipewire.conf.d/
+sudo ln -s /usr/share/examples/pipewire/20-pipewire-pulse.conf /etc/pipewire/pipewire.conf.d/
+```
+
+Start bspwm inside a D-Bus session, so Spotify and other players show up. A bspwm update may undo this.
+
+```sh
+sudo sed -i 's|^Exec=.*|Exec=dbus-run-session bspwm|' /usr/share/xsessions/bspwm.desktop
+```
+
+Switch to NetworkManager and enable the services. This drops the connection until you reconnect with `nmtui`.
+
+```sh
+sudo rm -f /var/service/dhcpcd /var/service/wpa_supplicant
+sudo ln -s /etc/sv/dbus /etc/sv/NetworkManager /etc/sv/bluetoothd /var/service/
+sudo usermod -aG network,bluetooth "$USER"
+sudo ln -s /etc/sv/sddm /var/service/
+```
+
+If a link already exists, run the others one at a time. Reboot and select **bspwm** at the login screen.
 
 ## System-specific settings
 
@@ -107,6 +174,7 @@ magick ~/Kuvat/Tausta/tausta.png \
 - **Battery names:** `BAT0` and `ADP0` are configured in `polybar/config.ini`. Check `/sys/class/power_supply/` for yours.
 - **Battery module:** Automatically disables itself on systems without a battery.
 - **Firewall:** Rules are not included.
+- **Keyboard layout:** Not included. Set it in `/etc/X11/xorg.conf.d/00-keyboard.conf`.
 
 Wallpaper source: [Wallhaven](https://wallhaven.cc/w/lqqz5r). Original artwork "Blanc" by slurpaza on DeviantArt.
 
@@ -160,7 +228,7 @@ Wallpaper source: [Wallhaven](https://wallhaven.cc/w/lqqz5r). Original artwork "
 
 ### Polybar icons are missing
 
-Make sure the required Nerd Fonts are installed:
+Make sure the required Nerd Fonts are installed. On Void, install `nerd-fonts-ttf` and `nerd-fonts-symbols-ttf`. On Arch:
 
 ```sh
 sudo pacman -S --needed ttf-jetbrains-mono-nerd ttf-ibmplex-mono-nerd ttf-nerd-fonts-symbols-mono
@@ -205,7 +273,7 @@ ls /sys/class/backlight/
 
 ### Audio controls don't work
 
-Check the PipeWire services:
+On Arch, check the PipeWire services:
 
 ```sh
 systemctl --user status pipewire pipewire-pulse wireplumber
@@ -215,6 +283,28 @@ If a service is inactive, try restarting the audio services:
 
 ```sh
 systemctl --user restart pipewire pipewire-pulse wireplumber
+```
+
+On Void, check that PipeWire is running and sees your sound card:
+
+```sh
+pgrep -a 'pipewire|wireplumber'
+wpctl status
+```
+
+If the only output is a dummy device, run these, then log out and back in:
+
+```sh
+sudo udevadm trigger --action=change --subsystem-match=sound
+pkill -x pipewire; pkill -x wireplumber
+```
+
+If this happens after every boot, add the `udevadm` command to `/etc/rc.local`.
+
+### Bluetooth is blocked after reboot (Void)
+
+```sh
+echo 'rfkill unblock bluetooth' | sudo tee -a /etc/rc.local
 ```
 
 ### Touchpad settings aren't applied
