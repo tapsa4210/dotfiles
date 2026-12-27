@@ -19,6 +19,7 @@ flatpak
 fzf
 gamemode
 git
+git-filter-repo
 github-cli
 gnome-themes-extra
 grub
@@ -36,8 +37,6 @@ lib32-vulkan-intel
 libatomic
 libnotify
 libreoffice-fresh
-lightdm
-lightdm-gtk-greeter
 linux
 linux-firmware
 linux-zen
@@ -61,6 +60,7 @@ pulsemixer
 reflector
 ripgrep
 rofi
+sddm
 sof-firmware
 spotify
 starship
@@ -83,6 +83,7 @@ xf86-input-libinput
 xorg-server
 xorg-xprop
 xorg-xset
+xorg-xsetroot
 xss-lock
 yay
 yazi

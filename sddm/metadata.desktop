@@ -1,0 +1,8 @@
+[SddmGreeterTheme]
+Name=tapsa
+Description=Dark login screen matching the bspwm setup
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6

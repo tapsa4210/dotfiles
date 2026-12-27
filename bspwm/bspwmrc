@@ -1,4 +1,5 @@
 #!/bin/sh
+xsetroot -cursor_name left_ptr
 config="$HOME/.config/bspwm"
 pictures="$HOME/Kuvat/Tausta"
 

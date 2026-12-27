@@ -27,6 +27,7 @@ A lightweight, monochrome bspwm desktop for Arch Linux (X11), with independent t
 | Terminal | alacritty |
 | Shell | zsh + starship |
 | Lock screen | i3lock + xss-lock |
+| Login screen | SDDM with a custom theme (`sddm/`) |
 
 ## Installation
 
@@ -35,7 +36,7 @@ A lightweight, monochrome bspwm desktop for Arch Linux (X11), with independent t
 ```sh
 sudo pacman -S --needed bspwm sxhkd polybar picom rofi dunst alacritty feh \
   i3lock xss-lock xorg-server xorg-xset xorg-xprop xf86-input-libinput \
-  lightdm lightdm-gtk-greeter maim xclip xdotool jq libnotify \
+  sddm xorg-xsetroot maim xclip xdotool jq libnotify \
   brightnessctl pipewire pipewire-pulse wireplumber playerctl \
   networkmanager bluez bluez-utils thunar gvfs firefox \
   fastfetch zsh starship zsh-autosuggestions zsh-syntax-highlighting \
@@ -66,10 +67,24 @@ sudo mkdir -p /etc/X11/xorg.conf.d
 sudo cp zsh/30-touchpad.conf /etc/X11/xorg.conf.d/
 ```
 
+### Login screen
+
+The theme uses the wallpaper as its background, so set that up first (see System-specific settings).
+
+```sh
+sudo install -d /usr/share/sddm/themes/tapsa /etc/sddm.conf.d
+sudo install -m644 sddm/* /usr/share/sddm/themes/tapsa/
+sudo install -m644 ~/Kuvat/Tausta/tausta.png /usr/share/sddm/themes/tapsa/background.png
+printf '[Theme]\nCurrent=tapsa\n' | sudo tee /etc/sddm.conf.d/theme.conf
+sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/tapsa
+```
+
+The last command is a preview. Press Ctrl+C to close it.
+
 ### Enable services
 
 ```sh
-sudo systemctl enable NetworkManager bluetooth lightdm
+sudo systemctl enable NetworkManager bluetooth sddm
 ```
 
 If another display manager is enabled, disable it first. Reboot and select **bspwm** at the login screen.

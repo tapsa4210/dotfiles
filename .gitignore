@@ -18,6 +18,8 @@
 !alacritty/**
 !zsh/
 !zsh/**
+!sddm/
+!sddm/**
 !README.md
 !screenshot.png
 !LICENSE
