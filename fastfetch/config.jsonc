@@ -8,8 +8,7 @@
   "display": {
     "separator": "  ",
     "color": { "keys": "#ffffff", "title": "#ffffff", "output": "#d0d0d0", "separator": "#555555" },
-    "bar": { "width": 10 },
-    "percent": { "type": 3 }
+    "bar": { "width": 10 }
   },
   "modules": [
     "break",
@@ -22,9 +21,9 @@
     { "type": "packages", "key": "\uf187  pkgs  ", "format": "{all}" },
     { "type": "custom", "format": "{#90}──────────────────────────" },
     { "type": "uptime", "key": "\uf017  up    " },
-    { "type": "memory", "key": "\uf2db  ram   ", "format": "{percentage-bar} {used}" },
-    { "type": "disk", "key": "\uf0a0  disk  ", "folders": "/", "format": "{size-percentage-bar} {size-used}" },
-    { "type": "battery", "key": "\uf240  bat   ", "format": "{capacity-bar} {capacity}" },
+    { "type": "memory", "key": "\uf2db  ram   ", "format": "{used}" },
+    { "type": "disk", "key": "\uf0a0  disk  ", "folders": "/", "format": "{size-used}" },
+    { "type": "battery", "key": "\uf240  bat   ", "format": "{capacity}" },
     { "type": "custom", "format": "{#90}──────────────────────────" },
     { "type": "colors", "symbol": "circle" }
   ]
