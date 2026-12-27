@@ -7,7 +7,7 @@ autoload -Uz compinit && compinit
 
 alias ls='ls --color=auto'
 alias ll='ls -lah'
-alias update='yay -Syu'
+if (( $+commands[xbps-install] )); then alias update=up; else alias update='yay -Syu'; fi
 
 export PATH="$PATH:$HOME/.local/bin"
 
@@ -23,3 +23,14 @@ done
 unset plugin file
 
 if (( $+commands[fastfetch] )); then fastfetch; fi
+
+up() {
+  (
+    cd ~/void-packages &&
+    git pull &&
+    ./xbps-src bootstrap-update &&
+    ./xbps-src pkg spotify &&
+    ./xbps-src pkg discord
+  ) || echo "local build failed, updating the rest anyway"
+  sudo xbps-install -Su
+}

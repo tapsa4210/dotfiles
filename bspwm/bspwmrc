@@ -26,6 +26,11 @@ bspc config external_rules_command "$config/float-rule"
 bspc rule -r scratchpad
 bspc rule -a scratchpad state=floating sticky=on center=on rectangle=1200x700+0+0
 
+# --- Audio (must be up before the bar) ---
+[ -d /run/systemd/system ] || start pipewire
+n=0
+until [ -S "$XDG_RUNTIME_DIR/pulse/native" ] || [ "$n" -ge 25 ]; do sleep 0.2; n=$((n + 1)); done
+
 # --- Bar (restarted on every reload) ---
 pkill -u "$uid" -x polybar
 pkill -u "$uid" -f '^playerctl -p spotify --follow'

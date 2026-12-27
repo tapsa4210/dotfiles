@@ -8,8 +8,8 @@ confirm() {
 
 case $choice in
   Lock)     loginctl lock-session ;;
-  Suspend)  systemctl suspend ;;
+  Suspend)  loginctl suspend ;;
   Logout)   confirm && bspc quit ;;
-  Reboot)   confirm && systemctl reboot ;;
-  Shutdown) confirm && systemctl poweroff ;;
+  Reboot)   confirm && loginctl reboot ;;
+  Shutdown) confirm && loginctl poweroff ;;
 esac
