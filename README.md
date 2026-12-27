@@ -12,7 +12,7 @@ A lightweight, monochrome bspwm desktop for Arch Linux and Void Linux (X11), wit
 
 ## Features
 
-- Around 900 MB RAM usage at idle.
+- Around 900 MB RAM usage at idle on Arch, under 750 MiB on Void.
 - Per-desktop tiling / floating mode.
 - Maximize below the bar and true fullscreen.
 - Polybar with Spotify, volume, battery, clock and window counter.
