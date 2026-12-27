@@ -8,7 +8,8 @@
   "display": {
     "separator": "  ",
     "color": { "keys": "#ffffff", "title": "#ffffff", "output": "#d0d0d0", "separator": "#555555" },
-    "bar": { "width": 10 }
+    "bar": { "width": 10 },
+    "percent": { "type": 3 }
   },
   "modules": [
     "break",

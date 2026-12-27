@@ -299,7 +299,7 @@ sudo udevadm trigger --action=change --subsystem-match=sound
 pkill -x pipewire; pkill -x wireplumber
 ```
 
-If this happens after every boot, add the `udevadm` command to `/etc/rc.local`.
+If this happens after every boot, add `(sleep 10; udevadm trigger --action=change --subsystem-match=sound) &` to `/etc/rc.local`.
 
 ### Bluetooth is blocked after reboot (Void)
 
