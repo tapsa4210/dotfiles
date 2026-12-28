@@ -27,6 +27,13 @@ bspc rule -r scratchpad
 bspc rule -a scratchpad state=floating sticky=on center=on rectangle=1200x700+0+0
 
 # --- Audio (must be up before the bar) ---
+# stop audio left over from a previous login, but not on reload
+if [ "$1" = 0 ] && [ ! -d /run/systemd/system ]; then
+  pkill -u "$uid" -x 'pipewire|wireplumber'
+  n=0
+  while pgrep -u "$uid" -x "pipewire|wireplumber" >/dev/null && [ "$n" -lt 25 ]; do sleep 0.2; n=$((n + 1)); done
+  sleep 1
+fi
 [ -d /run/systemd/system ] || start pipewire
 n=0
 until [ -S "$XDG_RUNTIME_DIR/pulse/native" ] || [ "$n" -ge 25 ]; do sleep 0.2; n=$((n + 1)); done
