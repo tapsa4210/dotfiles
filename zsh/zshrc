@@ -43,8 +43,11 @@ vesktop_up() {
     cp build/icon.svg dist/linux-unpacked/ &&
     echo $tag > dist/linux-unpacked/.version &&
     mkdir -p ${app:h} &&
-    rm -rf $app &&
-    mv dist/linux-unpacked $app
+    # Keep the old build until the new one is in place
+    rm -rf $app.old &&
+    { [[ ! -e $app ]] || mv $app $app.old; } &&
+    mv dist/linux-unpacked $app &&
+    rm -rf $app.old
   )
   result=$?
   rm -rf $src

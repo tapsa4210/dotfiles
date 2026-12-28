@@ -6,10 +6,13 @@ confirm() {
   [ "$(printf '%s\n' Yes No | rofi -dmenu -i -l 2 -p "$choice?")" = Yes ]
 }
 
+# systemd has these in systemctl; elogind (Void) has them in loginctl
+if [ -d /run/systemd/system ]; then power=systemctl; else power=loginctl; fi
+
 case $choice in
   Lock)     loginctl lock-session ;;
-  Suspend)  loginctl suspend ;;
+  Suspend)  $power suspend ;;
   Logout)   confirm && bspc quit ;;
-  Reboot)   confirm && loginctl reboot ;;
-  Shutdown) confirm && loginctl poweroff ;;
+  Reboot)   confirm && $power reboot ;;
+  Shutdown) confirm && $power poweroff ;;
 esac

@@ -11,6 +11,7 @@ Rectangle {
     color: primary || mouse.containsMouse || activeFocus ? "#d0d0d0" : "#99222222"
     activeFocusOnTab: true
     Keys.onReturnPressed: clicked()
+    Keys.onEnterPressed: clicked()
     Keys.onSpacePressed: clicked()
     Text {
         id: label
