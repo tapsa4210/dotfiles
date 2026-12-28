@@ -10,16 +10,19 @@ A lightweight, monochrome bspwm desktop for Arch Linux and Void Linux (X11), wit
 
 ![Void Linux desktop](screenshot-void.png)
 
+**Contents:** [Install](#installation) · [Settings](#system-specific-settings) · [Shortcuts](#shortcuts) · [Updating](#updating) · [Common issues](#common-issues-and-fixes)
+
 ## Features
 
 - Around 900 MB RAM usage at idle on Arch, under 750 MiB on Void.
 - Per-desktop tiling / floating mode.
 - Maximize below the bar and true fullscreen.
-- Polybar with Spotify, volume, battery, clock and window counter.
+- Polybar with window title, Spotify, volume, battery, clock and minimized-window counter.
 - Scratchpad terminal, window switcher and minimized-window management.
 - Matching Rofi, Dunst, Alacritty and Fastfetch configurations.
 - Screenshots, media keys, brightness controls and lock screen.
 - Low-battery warnings.
+- Custom login screen with session and power menus.
 
 ## Components
 
@@ -37,12 +40,21 @@ A lightweight, monochrome bspwm desktop for Arch Linux and Void Linux (X11), wit
 
 ## Installation
 
-Install the packages for your distribution, copy the configurations, then follow the matching service setup.
+Do the steps in order. Where Arch and Void differ, follow only your distribution.
 
-### Packages (Arch Linux)
+1. [Install packages](#1-install-packages)
+2. [Copy configurations](#2-copy-configurations)
+3. [Add a wallpaper](#3-add-a-wallpaper)
+4. [Set up the login screen](#4-set-up-the-login-screen)
+5. [Enable services](#5-enable-services)
+6. [Check that it works](#6-check-that-it-works)
+
+### 1. Install packages
+
+#### Arch Linux
 
 ```sh
-sudo pacman -S --needed bspwm sxhkd polybar picom rofi dunst alacritty feh \
+sudo pacman -Syu --needed bspwm sxhkd polybar picom rofi dunst alacritty feh \
   i3lock xss-lock xorg-server xorg-xset xorg-xprop xf86-input-libinput \
   sddm xorg-xsetroot maim xclip xdotool jq libnotify \
   brightnessctl pipewire pipewire-pulse wireplumber playerctl \
@@ -51,11 +63,11 @@ sudo pacman -S --needed bspwm sxhkd polybar picom rofi dunst alacritty feh \
   ttf-jetbrains-mono-nerd ttf-ibmplex-mono-nerd ttf-nerd-fonts-symbols-mono gnome-themes-extra git imagemagick fzf zoxide
 ```
 
-Spotify and yay are optional AUR packages. Review AUR PKGBUILDs before installing or updating.
+Spotify and yay are optional AUR packages. Review AUR PKGBUILDs before installing or updating. The `update` alias in zsh uses yay.
 
-### Packages (Void Linux)
+#### Void Linux
 
-Use the glibc edition.
+Use the glibc edition. If `xbps-install -Su` only updates xbps itself, run it again.
 
 ```sh
 sudo xbps-install -Su
@@ -70,7 +82,7 @@ sudo xbps-install -S bspwm sxhkd polybar picom rofi dunst alacritty feh \
 
 `zsh/packages-void.txt` lists everything installed on the author's machine.
 
-Spotify and Discord are optional. They are restricted packages, built with [`xbps-src`](https://github.com/void-linux/void-packages):
+Spotify is optional. It is a restricted package, built with [`xbps-src`](https://github.com/void-linux/void-packages):
 
 ```sh
 git clone --depth 1 https://github.com/void-linux/void-packages ~/void-packages
@@ -78,58 +90,103 @@ cd ~/void-packages
 ./xbps-src binary-bootstrap
 echo XBPS_ALLOW_RESTRICTED=yes >> etc/conf
 ./xbps-src pkg spotify
-./xbps-src pkg discord
-sudo xbps-install -R hostdir/binpkgs/nonfree spotify discord
+sudo xbps-install -R hostdir/binpkgs/nonfree spotify
 echo "repository=$HOME/void-packages/hostdir/binpkgs/nonfree" | sudo tee /etc/xbps.d/20-local.conf
 ```
 
-The `up` function in `zsh/zshrc` rebuilds both and then updates the system.
+The `up` function (alias `update`) rebuilds Spotify, updates the system and builds the latest [Vesktop](https://github.com/Vencord/Vesktop) into `~/.local/opt/vesktop`. The Vesktop step needs `git` and `pnpm`. If it fails, the rest of the update still runs.
 
-### Copy configurations
+### 2. Copy configurations
 
-Back up existing configurations first. These commands overwrite files with matching names.
+Download the repository:
 
 ```sh
 git clone https://github.com/tapsa4210/dotfiles.git ~/dotfiles
 cd ~/dotfiles
+```
 
+Back up what you already have:
+
+```sh
+backup=~/config-backup-$(date +%F-%H%M%S)
+mkdir -p "$backup"
+for d in bspwm sxhkd polybar picom dunst rofi alacritty fastfetch fontconfig gtk-3.0 gtk-4.0; do
+  [ -e ~/.config/$d ] && cp -a ~/.config/$d "$backup/"
+done
+[ -e ~/.zshrc ] && cp -a ~/.zshrc "$backup/"
+```
+
+Copy the new files. This overwrites files with matching names.
+
+```sh
 mkdir -p ~/.config
-
-cp -r bspwm sxhkd polybar picom dunst rofi alacritty fastfetch fontconfig ~/.config/
+cp -r bspwm sxhkd polybar picom dunst rofi alacritty fastfetch fontconfig gtk-3.0 gtk-4.0 ~/.config/
 cp zsh/zshrc ~/.zshrc
-cp -r gtk-3.0 gtk-4.0 ~/.config/
-
-chsh -s "$(command -v zsh)"
-
-gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+fc-cache -f
 
 sudo mkdir -p /etc/X11/xorg.conf.d
 sudo cp zsh/30-touchpad.conf /etc/X11/xorg.conf.d/
+
+chsh -s "$(command -v zsh)"
 ```
 
-### Login screen
+Set your keyboard layout (replace `fi` with yours). This also applies to the login screen.
 
-The theme uses the wallpaper as its background, so set that up first (see System-specific settings).
+```sh
+# Arch Linux
+sudo localectl set-x11-keymap fi
+```
+
+```sh
+# Void Linux
+printf 'Section "InputClass"\n  Identifier "keyboard"\n  MatchIsKeyboard "on"\n  Option "XkbLayout" "fi"\nEndSection\n' |
+  sudo tee /etc/X11/xorg.conf.d/00-keyboard.conf
+```
+
+### 3. Add a wallpaper
+
+No wallpaper is included. Copy a PNG of your own to `~/Kuvat/Tausta/tausta.png`, then create the lock screen image from it. Change `1920x1080` to your resolution.
+
+```sh
+mkdir -p ~/Kuvat/Tausta
+# copy your wallpaper to ~/Kuvat/Tausta/tausta.png first
+magick ~/Kuvat/Tausta/tausta.png \
+  -resize "1920x1080^" -gravity center -extent 1920x1080 \
+  ~/Kuvat/Tausta/lock.png
+```
+
+### 4. Set up the login screen
+
+Run this from `~/dotfiles`:
 
 ```sh
 sudo install -d /usr/share/sddm/themes/tapsa /etc/sddm.conf.d
 sudo install -m644 sddm/* /usr/share/sddm/themes/tapsa/
 sudo install -m644 ~/Kuvat/Tausta/tausta.png /usr/share/sddm/themes/tapsa/background.png
 printf '[Theme]\nCurrent=tapsa\n' | sudo tee /etc/sddm.conf.d/theme.conf
+```
+
+Preview it from a graphical session (skip this on a text console):
+
+```sh
 sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/tapsa
 ```
 
-The last command is a preview (the greeter may have a different name on your system). Press Ctrl+C to close it.
+Press Ctrl+C to close it. If the command is not found, run `ls /usr/bin/sddm-greeter*` to find its name.
 
-### Enable services (Arch Linux)
+### 5. Enable services
+
+#### Arch Linux
+
+If another display manager is enabled, disable it first, for example `sudo systemctl disable lightdm`.
 
 ```sh
 sudo systemctl enable NetworkManager bluetooth sddm
 ```
 
-If another display manager is enabled, disable it first. Reboot and select **bspwm** at the login screen.
+Reboot and select **bspwm** at the login screen.
 
-### Enable services (Void Linux)
+#### Void Linux
 
 PipeWire needs these links. `bspwm/bspwmrc` starts it on systems without systemd.
 
@@ -151,32 +208,47 @@ Switch to NetworkManager and enable the services. This drops the connection unti
 sudo rm -f /var/service/dhcpcd /var/service/wpa_supplicant
 sudo ln -s /etc/sv/dbus /etc/sv/NetworkManager /etc/sv/bluetoothd /var/service/
 sudo usermod -aG network,bluetooth "$USER"
+```
+
+If a link already exists, run the others one at a time. Once the login theme from step 4 is in place, start SDDM. It starts immediately:
+
+```sh
 sudo ln -s /etc/sv/sddm /var/service/
 ```
 
-If a link already exists, run the others one at a time. Reboot and select **bspwm** at the login screen.
+Reboot and select **bspwm** at the login screen.
+
+### 6. Check that it works
+
+After logging in:
+
+| Try | Expected |
+|---|---|
+| `Super + Return` | A terminal opens |
+| `Super + D` | The launcher opens |
+| `Super + T` | The bar switches between TILE and FLOAT |
+| Volume keys | A notification shows the level |
+| `Super + Escape` | The screen locks and your password unlocks it |
+
+To prefer dark mode in GTK apps, run this once:
+
+```sh
+gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+```
 
 ## System-specific settings
 
-- **Wallpaper:** Not included. Place at `~/Kuvat/Tausta/tausta.png`.
-- **Lock screen:** Generate the image with:
+| Setting | Default | Where to change it |
+|---|---|---|
+| Picture folder (`Kuvat` is Finnish for Pictures) | `~/Kuvat` | `bspwm/bspwmrc`, `bspwm/screenshot` |
+| Screenshots | `~/Kuvat/Screenshots` | `bspwm/screenshot` |
+| Battery and adapter | `BAT0`, `ADP0` | `polybar/config.ini` (see `ls /sys/class/power_supply/`) |
+| Font | BlexMono Nerd Font | `fontconfig/fonts.conf`, `alacritty/alacritty.toml`, `sddm/theme.conf` |
+| Idle lock | 10 minutes | `xset s 600 600` in `bspwm/bspwmrc` |
 
-```sh
-magick ~/Kuvat/Tausta/tausta.png \
-  -resize "1920x1080^" \
-  -gravity center \
-  -extent 1920x1080 \
-  ~/Kuvat/Tausta/lock.png
-```
+The battery module hides itself on machines without a battery. Firewall rules are not included.
 
-- **Screenshots:** Saved to `~/Kuvat/Screenshots`.
-- **Paths:** `Kuvat` means Pictures in Finnish. Change paths in `bspwm/bspwmrc` and `bspwm/screenshot` if needed.
-- **Battery names:** `BAT0` and `ADP0` are configured in `polybar/config.ini`. Check `/sys/class/power_supply/` for yours.
-- **Battery module:** Automatically disables itself on systems without a battery.
-- **Firewall:** Rules are not included.
-- **Keyboard layout:** Not included. Set it in `/etc/X11/xorg.conf.d/00-keyboard.conf`.
-
-Wallpaper source: [Wallhaven](https://wallhaven.cc/w/lqqz5r). Original artwork "Blanc" by slurpaza on DeviantArt.
+Wallpaper in the screenshots: [Wallhaven](https://wallhaven.cc/w/lqqz5r), original artwork "Blanc" by slurpaza on DeviantArt.
 
 ## Shortcuts
 
@@ -222,9 +294,72 @@ Wallpaper source: [Wallhaven](https://wallhaven.cc/w/lqqz5r). Original artwork "
 |---|---|
 | `Print` / `Shift + Print` | Screenshot / select area |
 | `Super + Escape` | Lock screen |
-| `Super + Shift + E` | End bspwm session |
+| Volume / mute / mic keys | Audio, with a notification |
+| Brightness keys | Screen brightness |
+| `Super + Shift + E` | Log out (asks first) |
+
+## Updating
+
+```sh
+cd ~/dotfiles
+git pull
+```
+
+Then repeat the copy commands in [step 2](#2-copy-configurations) (back up first if you have made your own changes). Repeat step 4 if `sddm/` changed. Reload bspwm with `bspc wm -r` and the shortcuts with `pkill -USR1 -x sxhkd`.
 
 ## Common issues and fixes
+
+### Stuck at the login screen or it does not appear
+
+Press Ctrl+Alt+F3 and log in on the text console.
+
+On Arch, read the errors with:
+
+```sh
+journalctl -u sddm -b
+```
+
+Void has no journal. Stop the service and start SDDM by hand, so its errors print on the console:
+
+```sh
+sudo sv down sddm
+sudo sddm
+```
+
+After testing, press Ctrl+C on that console and run `sudo sv up sddm`. Errors from the X server are in `/var/log/Xorg.0.log`.
+
+To go back to the default theme, run `sudo rm /etc/sddm.conf.d/theme.conf` and reboot.
+
+### Password is rejected on the login screen
+
+The keyboard layout is probably wrong. See the layout commands in [step 2](#2-copy-configurations).
+
+### Login screen has a plain dark background
+
+The theme has its own copy of the wallpaper. Copy it again:
+
+```sh
+sudo install -m644 ~/Kuvat/Tausta/tausta.png /usr/share/sddm/themes/tapsa/background.png
+```
+
+### Shortcuts or bar are missing after login
+
+Check that the scripts are executable and that sxhkd is running:
+
+```sh
+chmod +x ~/.config/bspwm/* ~/.config/polybar/{minimized,spotify,tiling,title}
+pgrep -a sxhkd
+```
+
+To see why the bar fails, run `polybar main` in a terminal and read the output.
+
+### Mouse pointer is an X over the desktop
+
+`bspwm/bspwmrc` sets the pointer with `xsetroot`. Install `xorg-xsetroot` (Arch) or `xsetroot` (Void), then run `bspc wm -r`.
+
+### Lock screen is a plain dark colour
+
+`~/Kuvat/Tausta/lock.png` is missing. Create it as in [step 3](#3-add-a-wallpaper), then log in again.
 
 ### Polybar icons are missing
 
