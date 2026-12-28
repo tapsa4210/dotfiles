@@ -24,13 +24,40 @@ unset plugin file
 
 if (( $+commands[fastfetch] )); then fastfetch; fi
 
+vesktop_up() {
+  local repo=https://github.com/Vencord/Vesktop
+  local app=$HOME/.local/opt/vesktop src=$HOME/.cache/vesktop-build tag result
+  tag=$(git -C $HOME ls-remote --tags --refs --sort=-v:refname $repo 'v*' | head -n1)
+  tag=${tag##*/}
+  [[ -n $tag ]] || return 1
+  if [[ -r $app/.version && $(<$app/.version) == $tag ]]; then
+    echo "vesktop $tag is up to date"
+    return 0
+  fi
+  (
+    rm -rf $src &&
+    git clone -q --depth 1 --branch $tag $repo $src &&
+    cd $src &&
+    pnpm i &&
+    pnpm package:dir &&
+    cp build/icon.svg dist/linux-unpacked/ &&
+    echo $tag > dist/linux-unpacked/.version &&
+    mkdir -p ${app:h} &&
+    rm -rf $app &&
+    mv dist/linux-unpacked $app
+  )
+  result=$?
+  rm -rf $src
+  return $result
+}
+
 up() {
   (
     cd ~/void-packages &&
     git pull &&
     ./xbps-src bootstrap-update &&
-    ./xbps-src pkg spotify &&
-    ./xbps-src pkg discord
-  ) || echo "local build failed, updating the rest anyway"
+    ./xbps-src pkg spotify
+  ) || echo "spotify build failed, continuing"
   sudo xbps-install -Su
+  vesktop_up || echo "vesktop build failed, keeping the old one"
 }
