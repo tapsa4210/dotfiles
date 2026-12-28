@@ -10,7 +10,7 @@ A lightweight, monochrome bspwm desktop for Arch Linux and Void Linux (X11), wit
 
 ![Void Linux desktop](screenshot-void.png)
 
-**Contents:** [Install](#installation) · [Settings](#system-specific-settings) · [Shortcuts](#shortcuts) · [Updating](#updating) · [Common issues](#common-issues-and-fixes)
+**Contents:** [Install](#installation) · [Settings](#system-specific-settings) · [Fastfetch logo](#fastfetch-logo) · [Shortcuts](#shortcuts) · [Updating](#updating) · [Common issues](#common-issues-and-fixes)
 
 ## Features
 
@@ -249,6 +249,31 @@ gsettings set org.gnome.desktop.interface color-scheme prefer-dark
 The battery module hides itself on machines without a battery. Firewall rules are not included.
 
 Wallpaper in the screenshots: [Wallhaven](https://wallhaven.cc/w/lqqz5r), original artwork "Blanc" by slurpaza on DeviantArt.
+
+## Fastfetch logo
+
+The logo does **not** follow your distribution. `fastfetch/config.jsonc` is set to the Void logo, so change it yourself if you use something else.
+
+After copying the configurations, open `~/.config/fastfetch/config.jsonc` and find this line near the top:
+
+```jsonc
+"type": "builtin", "source": "void2_small",
+```
+
+Replace `void2_small` with another logo name, for example `arch_small`:
+
+```jsonc
+"type": "builtin", "source": "arch_small",
+```
+
+To see the available names, and then check the result:
+
+```sh
+fastfetch --list-logos
+fastfetch
+```
+
+The same file controls the logo colours and padding.
 
 ## Shortcuts
 
