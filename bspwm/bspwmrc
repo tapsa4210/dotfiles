@@ -55,6 +55,7 @@ sh -c 'bspc subscribe desktop_focus |
   while read -r _; do polybar-msg action tiling hook 0; done' >/dev/null 2>&1 9>&- &
 
 # --- Background programs ---
+[ "$1" = 0 ] && pkill -u "$uid" -f '^/bin/sh .*/bspwm/battery-warn$'
 start sxhkd
 start picom
 start dunst
