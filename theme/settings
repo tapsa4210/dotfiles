@@ -1,5 +1,13 @@
 # shellcheck shell=sh disable=SC2034
-# The desktop's colours. After editing, run: ~/.config/theme/apply
+# The desktop's look. After editing, run: ~/.config/theme/apply
+
+# --- Wallpaper (also used for the lock screen) ---
+wallpaper="$HOME/Kuvat/Tausta/tausta.png"
+
+# --- Space between windows, in pixels ---
+gap=10
+
+# --- Colours ---
 bg='#111111'       # backgrounds
 bg_alt='#222222'   # input fields
 fg='#e0e0e0'       # text

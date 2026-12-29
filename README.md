@@ -285,9 +285,16 @@ The same file controls the logo colours and padding.
 
 See [`bspwm/keys.txt`](bspwm/keys.txt), or press `Super + F1` on the desktop. When you change `sxhkd/sxhkdrc`, update that file too.
 
-## Colours
+## Colours, gaps and wallpaper
 
-Edit `theme/colors`, run `~/.config/theme/apply`, then log out and back in. This covers bspwm, the bar, rofi, dunst, the lock screen colour and Alacritty's main colours. Fastfetch, the login theme and Alacritty's 16 terminal colours are set in their own files.
+Edit `theme/settings`, then run:
+
+```sh
+~/.config/theme/apply           # updates the running desktop and lock screen
+~/.config/theme/apply --login   # also the login screen wallpaper (asks for sudo)
+```
+
+The colours cover bspwm, the bar, rofi, dunst, the lock screen and Alacritty's main colours. Fastfetch, the login theme's colours and Alacritty's 16 terminal colours are set in their own files.
 
 ## Updating
 

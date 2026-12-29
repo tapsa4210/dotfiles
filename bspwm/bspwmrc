@@ -9,18 +9,18 @@ start() { pgrep -u "$uid" -x "$1" >/dev/null || { "$@" 9>&- & }; }
 
 # One reload at a time
 . "$config/lib.sh"
-# shellcheck source=../theme/colors
-. "$HOME/.config/theme/colors"
+# shellcheck source=../theme/settings
+. "$HOME/.config/theme/settings"
 lock reload
 
 
 # --- Desktops and appearance ---
 bspc monitor -d 1 2 3 4 5
-bspc config window_gap 12
+bspc config window_gap "$gap"
 bspc config border_width 3
 bspc config focused_border_color "$accent"
 bspc config normal_border_color "$inactive"
-feh --no-fehbg --bg-fill "$pictures/tausta.png"
+feh --no-fehbg --bg-fill "$wallpaper"
 
 # --- Window rules ---
 bspc config external_rules_command "$config/float-rule"

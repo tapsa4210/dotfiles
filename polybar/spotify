@@ -1,6 +1,6 @@
 #!/bin/sh
-# shellcheck source=../theme/colors
-. "$HOME/.config/theme/colors"
+# shellcheck source=../theme/settings
+. "$HOME/.config/theme/settings"
 playerctl -p spotify --follow metadata --format '{{status}}|{{trunc(artist,20)}} - {{trunc(title,30)}}' 2>/dev/null |
 while IFS= read -r line; do
   song=${line#*|}
