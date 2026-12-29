@@ -71,6 +71,7 @@ pulsemixer
 ripgrep
 rofi
 sddm
+shellcheck
 spotify
 starship
 steam

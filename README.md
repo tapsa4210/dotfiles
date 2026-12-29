@@ -14,7 +14,8 @@ A lightweight, monochrome bspwm desktop for Arch Linux and Void Linux (X11), wit
 
 ## Features
 
-- Around 900 MB RAM usage at idle on Arch, under 750 MiB on Void.
+- Around 900 MB RAM usage at idle on Arch. On Void, typically 650–750 MiB after everything has loaded (about 600 MiB at best).
+- Void installation steps tested on a clean virtual machine.
 - Per-desktop tiling / floating mode.
 - Maximize below the bar and true fullscreen.
 - Polybar with window title, Spotify, volume, battery, clock and minimized-window counter.
@@ -208,11 +209,14 @@ Switch to NetworkManager and enable the services. This drops the connection unti
 
 ```sh
 sudo rm -f /var/service/dhcpcd /var/service/wpa_supplicant
-sudo ln -s /etc/sv/dbus /etc/sv/NetworkManager /etc/sv/bluetoothd /var/service/
+for service in dbus NetworkManager bluetoothd; do
+  [ -e /var/service/$service ] || sudo ln -s /etc/sv/$service /var/service/
+done
 sudo usermod -aG network,bluetooth "$USER"
+ls /var/service    # dbus, NetworkManager and bluetoothd must be listed
 ```
 
-If a link already exists, run the others one at a time. Once the login theme from step 4 is in place, start SDDM. It starts immediately:
+SDDM does not start without `dbus`. Once the login theme from step 4 is in place, start SDDM. It starts immediately:
 
 ```sh
 sudo ln -s /etc/sv/sddm /var/service/
@@ -392,6 +396,16 @@ If no device is listed, check the available backlight devices:
 ```sh
 ls /sys/class/backlight/
 ```
+
+### Headphones sound poor after logging back in
+
+They may be stuck in the Bluetooth headset (call) profile. Reconnect them. To stop the automatic switch:
+
+```sh
+wpctl settings --save bluetooth.autoswitch-to-headset-profile false
+```
+
+Calls then won't switch to the headset microphone by themselves. Use `true` to undo.
 
 ### Audio controls don't work
 
