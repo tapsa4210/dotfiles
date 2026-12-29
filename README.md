@@ -148,7 +148,7 @@ printf 'Section "InputClass"\n  Identifier "keyboard"\n  MatchIsKeyboard "on"\n 
 
 ### 3. Add a wallpaper
 
-No wallpaper is included. Copy a PNG of your own to `~/Kuvat/Tausta/tausta.png`, then create the lock screen image from it. Change `1920x1080` to your resolution.
+Two dark wallpapers are in `wallpapers/`: `moonridge.png` and `northern-lake.png` (1920x1080). Copy one of them, or a PNG of your own, to `~/Kuvat/Tausta/tausta.png`, then create the lock screen image from it. Change `1920x1080` to your resolution.
 
 ```sh
 mkdir -p ~/Kuvat/Tausta
