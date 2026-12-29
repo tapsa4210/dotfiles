@@ -1,5 +1,6 @@
 #!/bin/sh
 # Prints the mode of the focused desktop. Run by polybar's IPC hook.
+# shellcheck source=lib.sh
 . "$HOME/.config/bspwm/lib.sh"
 if [ -f "$(float_flag "$(focused_desktop)")" ]; then
   printf '\357\213\222  FLOAT\n'

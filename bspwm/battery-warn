@@ -7,8 +7,10 @@ warned=100
 # Ends by itself after logout
 while pgrep -u "$(id -u)" -x bspwm >/dev/null; do
   # sysfs reads can fail briefly, e.g. around suspend
-  read -r level <"$bat/capacity" && read -r status <"$bat/status" ||
-    { sleep 60; continue; }
+  if ! { read -r level <"$bat/capacity" && read -r status <"$bat/status"; }; then
+    sleep 60
+    continue
+  fi
   if [ "$status" != Discharging ]; then
     warned=100
   else

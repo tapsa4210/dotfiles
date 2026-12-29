@@ -32,3 +32,5 @@
 *.bak
 *.orig
 !screenshot-void.png
+!.github/
+!.github/**
