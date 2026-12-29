@@ -27,6 +27,8 @@ if (( $+commands[fastfetch] )); then fastfetch; fi
 vesktop_up() {
   local repo=https://github.com/Vencord/Vesktop
   local app=$HOME/.local/opt/vesktop src=$HOME/.cache/vesktop-build tag result
+  # Recover the previous build if an earlier swap was interrupted
+  if [[ ! -e $app && -e $app.old ]]; then mv $app.old $app || return 1; fi
   tag=$(git -C $HOME ls-remote --tags --refs --sort=-v:refname $repo 'v*' | head -n1)
   tag=${tag##*/}
   [[ -n $tag ]] || return 1
@@ -46,7 +48,9 @@ vesktop_up() {
     # Keep the old build until the new one is in place
     rm -rf $app.old &&
     { [[ ! -e $app ]] || mv $app $app.old; } &&
-    mv dist/linux-unpacked $app &&
+    # If the new build cannot be moved in, put the old one back
+    { mv dist/linux-unpacked $app ||
+      { rm -rf $app; [[ ! -e $app.old ]] || mv $app.old $app; false; }; } &&
     rm -rf $app.old
   )
   result=$?

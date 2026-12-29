@@ -60,7 +60,8 @@ sudo pacman -Syu --needed bspwm sxhkd polybar picom rofi dunst alacritty feh \
   brightnessctl pipewire pipewire-pulse wireplumber playerctl \
   networkmanager bluez bluez-utils thunar gvfs firefox \
   fastfetch zsh starship zsh-autosuggestions zsh-syntax-highlighting \
-  ttf-jetbrains-mono-nerd ttf-ibmplex-mono-nerd ttf-nerd-fonts-symbols-mono gnome-themes-extra git imagemagick fzf zoxide
+  ttf-jetbrains-mono-nerd ttf-ibmplex-mono-nerd ttf-nerd-fonts-symbols-mono gnome-themes-extra git imagemagick fzf zoxide \
+  nodejs pnpm
 ```
 
 Spotify and yay are optional AUR packages. Review AUR PKGBUILDs before installing or updating. The `update` alias in zsh uses yay.
@@ -77,7 +78,8 @@ sudo xbps-install -S bspwm sxhkd polybar picom rofi dunst alacritty feh \
   pipewire wireplumber libspa-bluetooth alsa-ucm-conf sof-firmware playerctl \
   dbus elogind NetworkManager bluez Thunar gvfs firefox \
   fastfetch zsh starship zsh-autosuggestions zsh-syntax-highlighting \
-  nerd-fonts-ttf nerd-fonts-symbols-ttf gnome-themes-extra git ImageMagick fzf zoxide
+  nerd-fonts-ttf nerd-fonts-symbols-ttf gnome-themes-extra git ImageMagick fzf zoxide \
+  base-devel nodejs pnpm
 ```
 
 `zsh/packages-void.txt` lists everything installed on the author's machine.
@@ -94,7 +96,7 @@ sudo xbps-install -R hostdir/binpkgs/nonfree spotify
 echo "repository=$HOME/void-packages/hostdir/binpkgs/nonfree" | sudo tee /etc/xbps.d/20-local.conf
 ```
 
-The `up` function (alias `update`) rebuilds Spotify, updates the system and builds the latest [Vesktop](https://github.com/Vencord/Vesktop) into `~/.local/opt/vesktop`. The Vesktop step needs `git` and `pnpm`. If it fails, the rest of the update still runs.
+The `up` function (alias `update`) rebuilds Spotify, updates the system and builds the latest [Vesktop](https://github.com/Vencord/Vesktop) into `~/.local/opt/vesktop`. The Vesktop step needs `git`, `nodejs` and `pnpm`, included in the commands above. If it fails, the rest of the update still runs.
 
 ### 2. Copy configurations
 
