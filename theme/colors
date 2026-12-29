@@ -1,0 +1,10 @@
+# shellcheck shell=sh disable=SC2034
+# The desktop's colours. After editing, run: ~/.config/theme/apply
+bg='#111111'       # backgrounds
+bg_alt='#222222'   # input fields
+fg='#e0e0e0'       # text
+accent='#d0d0d0'   # borders and selection
+dim='#666666'      # empty desktops
+muted='#999999'    # prompts
+inactive='#333333' # unfocused window border
+bright='#ffffff'   # highlights

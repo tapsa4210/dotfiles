@@ -82,7 +82,7 @@ sudo xbps-install -S bspwm sxhkd polybar picom rofi dunst alacritty feh \
   base-devel nodejs pnpm
 ```
 
-`zsh/packages-void.txt` lists everything installed on the author's machine.
+`system/packages-void.txt` lists everything installed on the author's machine.
 
 Spotify is optional. It is a restricted package, built with [`xbps-src`](https://github.com/void-linux/void-packages):
 
@@ -112,7 +112,7 @@ Back up what you already have:
 ```sh
 backup=~/config-backup-$(date +%F-%H%M%S)
 mkdir -p "$backup"
-for d in bspwm sxhkd polybar picom dunst rofi alacritty fastfetch fontconfig gtk-3.0 gtk-4.0; do
+for d in theme scripts bspwm sxhkd polybar picom dunst rofi alacritty fastfetch fontconfig gtk-3.0 gtk-4.0; do
   [ -e ~/.config/$d ] && cp -a ~/.config/$d "$backup/"
 done
 [ -e ~/.zshrc ] && cp -a ~/.zshrc "$backup/"
@@ -122,12 +122,12 @@ Copy the new files. This overwrites files with matching names.
 
 ```sh
 mkdir -p ~/.config
-cp -r bspwm sxhkd polybar picom dunst rofi alacritty fastfetch fontconfig gtk-3.0 gtk-4.0 ~/.config/
+cp -r theme scripts bspwm sxhkd polybar picom dunst rofi alacritty fastfetch fontconfig gtk-3.0 gtk-4.0 ~/.config/
 cp zsh/zshrc ~/.zshrc
 fc-cache -f
 
 sudo mkdir -p /etc/X11/xorg.conf.d
-sudo cp zsh/30-touchpad.conf /etc/X11/xorg.conf.d/
+sudo cp system/30-touchpad.conf /etc/X11/xorg.conf.d/
 
 chsh -s "$(command -v zsh)"
 ```
@@ -279,51 +279,11 @@ The same file controls the logo colours and padding.
 
 ## Shortcuts
 
-### Applications
+See [`bspwm/keys.txt`](bspwm/keys.txt), or press `Super + F1` on the desktop. When you change `sxhkd/sxhkdrc`, update that file too.
 
-| Keys | Action |
-|---|---|
-| `Super + Return` | Terminal |
-| `Super + S` | Scratchpad terminal |
-| `Super + D` | Launcher |
-| `Super + Tab` | Window switcher |
-| `Super + B` / `E` | Firefox / Files |
-| `Super + M` | Spotify |
-| `Super + X` | Power menu |
-| `Super + F1` | Shortcut list |
+## Colours
 
-### Window management
-
-| Keys | Action |
-|---|---|
-| `Super + Q` | Close window |
-| `Super + N` | Minimize window |
-| `Super + Shift + N` | Restore minimized window |
-| `Super + T` | Toggle tiling / floating |
-| `Super + F` | Fullscreen |
-| `Super + Shift + F` | Maximize below bar |
-| `Super + H J K L` | Focus window |
-| `Super + Shift + H J K L` | Swap windows |
-| `Super + Alt + H J K L` | Resize window |
-
-### Desktops
-
-| Keys | Action |
-|---|---|
-| `Super + 1-5` | Switch desktop |
-| `Super + Shift + 1-5` | Move window to desktop |
-| `Super + Ctrl + 1-5` | Move window and follow |
-| `Super + Backspace` | Last desktop |
-
-### System
-
-| Keys | Action |
-|---|---|
-| `Print` / `Shift + Print` | Screenshot / select area |
-| `Super + Escape` | Lock screen |
-| Volume / mute / mic keys | Audio, with a notification |
-| Brightness keys | Screen brightness |
-| `Super + Shift + E` | Log out (asks first) |
+Edit `theme/colors`, run `~/.config/theme/apply`, then log out and back in. This covers bspwm, the bar, rofi, dunst, the lock screen colour and Alacritty's main colours. Fastfetch, the login theme and Alacritty's 16 terminal colours are set in their own files.
 
 ## Updating
 

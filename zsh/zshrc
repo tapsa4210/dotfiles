@@ -7,7 +7,11 @@ autoload -Uz compinit && compinit
 
 alias ls='ls --color=auto'
 alias ll='ls -lah'
-if (( $+commands[xbps-install] )); then alias update=up; else alias update='yay -Syu'; fi
+if (( $+commands[xbps-install] )); then
+  alias up=~/.config/scripts/update update=~/.config/scripts/update
+else
+  alias update='yay -Syu'
+fi
 
 export PATH="$PATH:$HOME/.local/bin"
 
@@ -23,48 +27,3 @@ done
 unset plugin file
 
 if (( $+commands[fastfetch] )); then fastfetch; fi
-
-vesktop_up() {
-  local repo=https://github.com/Vencord/Vesktop
-  local app=$HOME/.local/opt/vesktop src=$HOME/.cache/vesktop-build tag result
-  # Recover the previous build if an earlier swap was interrupted
-  if [[ ! -e $app && -e $app.old ]]; then mv $app.old $app || return 1; fi
-  tag=$(git -C $HOME ls-remote --tags --refs --sort=-v:refname $repo 'v*' | head -n1)
-  tag=${tag##*/}
-  [[ -n $tag ]] || return 1
-  if [[ -r $app/.version && $(<$app/.version) == $tag ]]; then
-    echo "vesktop $tag is up to date"
-    return 0
-  fi
-  (
-    rm -rf $src &&
-    git clone -q --depth 1 --branch $tag $repo $src &&
-    cd $src &&
-    pnpm i &&
-    pnpm package:dir &&
-    cp build/icon.svg dist/linux-unpacked/ &&
-    echo $tag > dist/linux-unpacked/.version &&
-    mkdir -p ${app:h} &&
-    # Keep the old build until the new one is in place
-    rm -rf $app.old &&
-    { [[ ! -e $app ]] || mv $app $app.old; } &&
-    # If the new build cannot be moved in, put the old one back
-    { mv dist/linux-unpacked $app ||
-      { rm -rf $app; [[ ! -e $app.old ]] || mv $app.old $app; false; }; } &&
-    rm -rf $app.old
-  )
-  result=$?
-  rm -rf $src
-  return $result
-}
-
-up() {
-  (
-    cd ~/void-packages &&
-    git pull &&
-    ./xbps-src bootstrap-update &&
-    ./xbps-src pkg spotify
-  ) || echo "spotify build failed, continuing"
-  sudo xbps-install -Su
-  vesktop_up || echo "vesktop build failed, keeping the old one"
-}

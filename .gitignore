@@ -34,3 +34,9 @@
 !screenshot-void.png
 !.github/
 !.github/**
+!system/
+!system/**
+!scripts/
+!scripts/**
+!theme/
+!theme/**

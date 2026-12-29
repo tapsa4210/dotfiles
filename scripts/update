@@ -1,0 +1,51 @@
+#!/bin/bash
+# Void: rebuild Spotify, update the system, then build the latest Vesktop.
+
+spotify_up() (
+  cd ~/void-packages &&
+    git pull &&
+    ./xbps-src bootstrap-update &&
+    ./xbps-src pkg spotify
+)
+
+# The body is a subshell, so the cd and the exit trap stay inside it
+vesktop_up() (
+  repo=https://github.com/Vencord/Vesktop
+  app=$HOME/.local/opt/vesktop
+  src=$HOME/.cache/vesktop-build
+
+  # Recover the previous build if an earlier swap was interrupted
+  if [[ ! -e $app && -e $app.old ]]; then mv "$app.old" "$app" || exit; fi
+
+  tag=$(git -C "$HOME" ls-remote --tags --refs --sort=-v:refname "$repo" 'v*' | head -n1)
+  tag=${tag##*/}
+  [[ -n $tag ]] || exit 1
+  if [[ -r $app/.version && $(<"$app/.version") == "$tag" ]]; then
+    echo "vesktop $tag is up to date"
+    exit 0
+  fi
+
+  trap 'rm -rf "$src"' EXIT
+  rm -rf "$src" &&
+    git clone -q --depth 1 --branch "$tag" "$repo" "$src" &&
+    cd "$src" &&
+    pnpm i &&
+    pnpm package:dir &&
+    cp build/icon.svg dist/linux-unpacked/ &&
+    echo "$tag" >dist/linux-unpacked/.version &&
+    mkdir -p "${app%/*}" &&
+    # Keep the old build until the new one is in place
+    rm -rf "$app.old" &&
+    { [[ ! -e $app ]] || mv "$app" "$app.old"; } || exit
+  # If the new build cannot be moved in, put the old one back
+  if ! mv dist/linux-unpacked "$app"; then
+    rm -rf "$app"
+    [[ ! -e $app.old ]] || mv "$app.old" "$app"
+    exit 1
+  fi
+  rm -rf "$app.old"
+)
+
+spotify_up || echo "spotify build failed, continuing"
+sudo xbps-install -Su
+vesktop_up || echo "vesktop build failed, keeping the old one"

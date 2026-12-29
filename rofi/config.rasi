@@ -1,20 +1,18 @@
 configuration { show-icons: true; }
 @theme "/dev/null"
 
+@import "colors.rasi"
+
 * {
-    bg: #111111;
-    bg-alt: #22222299;
-    fg: #e0e0e0;
-    accent: #d0d0d0;
     font: "monospace 11";
     background-color: transparent;
     text-color: @fg;
 }
 
-window { transparency: "real"; width: 30%; background-color: #111111b3; border: 3px; border-color: @accent; border-radius: 10px; }
+window { transparency: "real"; width: 30%; background-color: @bg-window; border: 3px; border-color: @accent; border-radius: 10px; }
 mainbox { padding: 12px; spacing: 10px; children: [ inputbar, message, listview ]; }
 inputbar { padding: 8px 10px; spacing: 10px; background-color: @bg-alt; border-radius: 6px; children: [ prompt, entry ]; }
-prompt { text-color: #999999; }
+prompt { text-color: @muted; }
 listview { lines: 7; scrollbar: false; fixed-height: false; }
 
 element { padding: 6px 10px; spacing: 10px; border-radius: 6px; }

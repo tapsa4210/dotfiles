@@ -9,6 +9,8 @@ start() { pgrep -u "$uid" -x "$1" >/dev/null || { "$@" 9>&- & }; }
 
 # One reload at a time
 . "$config/lib.sh"
+# shellcheck source=../theme/colors
+. "$HOME/.config/theme/colors"
 lock reload
 
 
@@ -16,8 +18,8 @@ lock reload
 bspc monitor -d 1 2 3 4 5
 bspc config window_gap 12
 bspc config border_width 3
-bspc config focused_border_color "#d0d0d0"
-bspc config normal_border_color "#333333"
+bspc config focused_border_color "$accent"
+bspc config normal_border_color "$inactive"
 feh --no-fehbg --bg-fill "$pictures/tausta.png"
 
 # --- Window rules ---
@@ -63,4 +65,4 @@ pgrep -u "$uid" -f '^/bin/sh .*/bspwm/battery-warn$' >/dev/null || { "$config/ba
 
 # --- Idle lock ---
 xset s 600 600
-start xss-lock --transfer-sleep-lock -- i3lock --nofork -c 111111 -i "$pictures/lock.png"
+start xss-lock --transfer-sleep-lock -- i3lock --nofork -c "${bg#'#'}" -i "$pictures/lock.png"
