@@ -4,28 +4,43 @@ sink=@DEFAULT_AUDIO_SINK@
 source=@DEFAULT_AUDIO_SOURCE@
 
 notify() { notify-send -h string:x-dunst-stack-tag:media -t 1500 "$1" "$2"; }
+unavailable() { notify "$1" Unavailable; exit 1; }
 
-volume() {
-  # %.0f rounds; %d would show 0.57 as 56%
-  notify Volume "$(LC_ALL=C wpctl get-volume $sink |
-    awk '{printf "%.0f%%%s", $2 * 100, $3 ? " (muted)" : ""}')"
+# Only report a state after a successful change and a valid device reading.
+audio() {
+  reading=$(LC_ALL=C wpctl get-volume "$2") || unavailable "$1"
+  level=$(printf '%s\n' "$reading" | LC_ALL=C awk -v mode="$1" '
+    NR != 1 || $1 != "Volume:" || $2 !~ /^[0-9]+([.][0-9]+)?$/ ||
+      !(NF == 2 || (NF == 3 && $3 == "[MUTED]")) { exit 1 }
+    mode == "Microphone" { print NF == 3 ? "Muted" : "On"; next }
+    { printf "%.0f%%%s", $2 * 100, NF == 3 ? " (muted)" : "" }
+  ') || unavailable "$1"
+  notify "$1" "$level"
 }
 
-microphone() {
-  case $(LC_ALL=C wpctl get-volume $source) in
-    *MUTED*) notify Microphone Muted ;;
-    *) notify Microphone On ;;
-  esac
+brightness() {
+  reading=$(LC_ALL=C brightnessctl -m "$@") || unavailable Brightness
+  level=$(printf '%s\n' "$reading" | LC_ALL=C awk -F, '
+    NR != 1 || $4 !~ /^[0-9]+%$/ { exit 1 }
+    { print $4 }
+  ') || unavailable Brightness
+  notify Brightness "$level"
 }
-
-# brightnessctl -m prints the new level after changing it
-brightness() { notify Brightness "$(brightnessctl -m "$@" | cut -d, -f4)"; }
 
 case $1 in
-  up)     wpctl set-mute $sink 0; wpctl set-volume -l 1.0 $sink 5%+; volume ;;
-  down)   wpctl set-volume $sink 5%-; volume ;;
-  mute)   wpctl set-mute $sink toggle; volume ;;
-  mic)    wpctl set-mute $source toggle; microphone ;;
+  up)
+    wpctl set-mute "$sink" 0 || unavailable Volume
+    wpctl set-volume -l 1.0 "$sink" 5%+ || unavailable Volume
+    audio Volume "$sink" ;;
+  down)
+    wpctl set-volume "$sink" 5%- || unavailable Volume
+    audio Volume "$sink" ;;
+  mute)
+    wpctl set-mute "$sink" toggle || unavailable Volume
+    audio Volume "$sink" ;;
+  mic)
+    wpctl set-mute "$source" toggle || unavailable Microphone
+    audio Microphone "$source" ;;
   bright) brightness set 5%+ ;;
   dim)    brightness -n1 set 5%- ;;
   *)      echo "usage: ${0##*/} up|down|mute|mic|bright|dim" >&2; exit 2 ;;

@@ -73,7 +73,6 @@ ttf-ibmplex-mono-nerd
 ttf-jetbrains-mono-nerd
 ttf-nerd-fonts-symbols-mono
 ufw
-vesktop
 vulkan-intel
 wine
 wireplumber

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Hide the focused window, or bring back the last hidden one with "restore".
+# Hide the focused window or bring back the last hidden one.
 # shellcheck source=lib.sh
 . "${0%/*}/lib.sh"
 stack="$run_dir/bspwm-minimized"
@@ -7,27 +7,52 @@ lock minimize
 
 if [ "$1" != restore ]; then
   id=$(bspc query -N -n focused.window) || exit
-  # The scratchpad has its own key, so it stays out of the restore stack.
-  # Record before hiding, so an interruption cannot strand a hidden window
-  bspc query -T -n "$id" | jq -e '.client.className == "scratchpad"' >/dev/null ||
-    echo "$id" >>"$stack"
+  # The scratchpad has its own key. Record before hiding in case of interruption.
+  if ! bspc query -T -n "$id" | jq -e '.client.className == "scratchpad"' >/dev/null; then
+    echo "$id" >>"$stack" || exit
+  fi
   exec bspc node "$id" -g hidden=on
 fi
 
+# A destroyed X window can linger briefly in bspwm's tree.
+hidden() {
+  bspc query -N -n "$1.hidden.window" >/dev/null 2>&1 &&
+    xprop -id "$1" WM_CLASS >/dev/null 2>&1
+}
+
+restore() {
+  from=$(bspc query -D -n "$1" --names) || return 1
+  to=$(focused_desktop) || return 1
+  if [ "$from" != "$to" ]; then
+    bspc node "$1" -d "$to" || return 1
+    # Leave same-desktop geometry and state alone.
+    if [ -f "$(float_flag "$to")" ]; then target=floating; else target=tiled; fi
+    state=$(bspc query -T -n "$1" | jq -er '.client.state') || return 1
+    case "$state" in
+      fullscreen) bspc node "$1" -t "$target" -t fullscreen || return 1 ;;
+      "$target") ;;
+      tiled|floating) bspc node "$1" -t "$target" || return 1 ;;
+    esac
+  fi
+  bspc node "$1" -g hidden=off -f && xprop -id "$1" WM_CLASS >/dev/null 2>&1
+}
+
 while [ -s "$stack" ]; do
-  id=$(tail -n1 "$stack")
-  # Skip windows that were closed or already unhidden
-  bspc query -N -n "$id.hidden" >/dev/null || { sed -i '$d' "$stack"; continue; }
-  bspc node "$id" -d focused 2>/dev/null
-  # Forget the window only after it is visible again
-  bspc node "$id" -g hidden=off -f && sed -i '$d' "$stack"
-  exit
+  id=$(tail -n1 "$stack") || exit
+  if hidden "$id"; then
+    if restore "$id"; then
+      sed -i '$d' "$stack"
+      exit
+    fi
+    # Keep a live hidden window on the stack if the operation failed.
+    hidden "$id" && exit 1
+  fi
+  sed -i '$d' "$stack" || exit
 done
 
-# Fallback: the list is lost or incomplete, so take any hidden window
+# Fallback if the stack was lost or incomplete.
 for id in $(bspc query -N -n .hidden.window); do
+  hidden "$id" || continue
   bspc query -T -n "$id" | jq -e '.client.className == "scratchpad"' >/dev/null && continue
-  bspc node "$id" -d focused 2>/dev/null
-  # shellcheck disable=SC2093
-  exec bspc node "$id" -g hidden=off -f
+  restore "$id" && exit 0
 done

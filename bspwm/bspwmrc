@@ -16,6 +16,8 @@ lock reload
 
 # --- Desktops and appearance ---
 bspc monitor -d 1 2 3 4 5
+# Record the initial empty desktop so Super+Backspace can return to it.
+[ "$1" != 0 ] || bspc desktop -f focused
 bspc config window_gap "$gap"
 bspc config border_width 3
 bspc config focused_border_color "$accent"

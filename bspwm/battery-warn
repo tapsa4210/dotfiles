@@ -14,11 +14,12 @@ while pgrep -u "$(id -u)" -x bspwm >/dev/null; do
   if [ "$status" != Discharging ]; then
     warned=100
   else
-    for limit in 15 7; do
+    for limit in 7 15; do
       if [ "$level" -le "$limit" ] && [ "$warned" -gt "$limit" ]; then
         notify-send -u critical -t 10000 -h string:x-dunst-stack-tag:battery \
           "Battery low" "$level% left, plug in the charger"
         warned=$limit
+        break
       fi
     done
   fi

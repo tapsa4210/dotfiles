@@ -1,7 +1,10 @@
 #!/bin/sh
 # Title of the focused window, with polybar's %{...} codes disarmed.
 # Web pages choose their own titles, so they must never reach the bar as is.
-fifo=${XDG_RUNTIME_DIR:?}/polybar-title.$$
+[ -n "$DISPLAY" ] || exit 0
+# shellcheck source=lib.sh
+. "$HOME/.config/bspwm/lib.sh"
+fifo=$run_dir/polybar-title.$$
 mkfifo -m 600 "$fifo" || exit
 exec 3<>"$fifo"
 rm -f "$fifo" # the open descriptor keeps working

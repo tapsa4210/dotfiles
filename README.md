@@ -61,11 +61,10 @@ sudo pacman -Syu --needed bspwm sxhkd polybar picom rofi dunst alacritty feh \
   brightnessctl pipewire pipewire-pulse wireplumber playerctl \
   networkmanager bluez bluez-utils thunar gvfs firefox \
   fastfetch zsh starship zsh-autosuggestions zsh-syntax-highlighting \
-  ttf-jetbrains-mono-nerd ttf-ibmplex-mono-nerd ttf-nerd-fonts-symbols-mono gnome-themes-extra git imagemagick fzf zoxide \
-  nodejs pnpm
+  ttf-jetbrains-mono-nerd ttf-ibmplex-mono-nerd ttf-nerd-fonts-symbols-mono gnome-themes-extra git imagemagick fzf zoxide
 ```
 
-Spotify and yay are optional AUR packages. Review AUR PKGBUILDs before installing or updating. The `update` alias in zsh uses yay.
+Spotify and yay are optional AUR packages. Review AUR PKGBUILDs before installing or updating. The `update` alias in zsh uses yay when available and falls back to `sudo pacman -Syu`.
 
 #### Void Linux
 
@@ -80,7 +79,7 @@ sudo xbps-install -S bspwm sxhkd polybar picom rofi dunst alacritty feh \
   dbus elogind NetworkManager bluez Thunar gvfs firefox \
   fastfetch zsh starship zsh-autosuggestions zsh-syntax-highlighting \
   nerd-fonts-ttf nerd-fonts-symbols-ttf gnome-themes-extra git ImageMagick fzf zoxide \
-  base-devel nodejs pnpm
+  base-devel
 ```
 
 `system/packages-void.txt` lists everything installed on the author's machine.
@@ -97,7 +96,7 @@ sudo xbps-install -R hostdir/binpkgs/nonfree spotify
 echo "repository=$HOME/void-packages/hostdir/binpkgs/nonfree" | sudo tee /etc/xbps.d/20-local.conf
 ```
 
-The `up` function (alias `update`) rebuilds Spotify, updates the system and builds the latest [Vesktop](https://github.com/Vencord/Vesktop) into `~/.local/opt/vesktop`. The Vesktop step needs `git`, `nodejs` and `pnpm`, included in the commands above. If it fails, the rest of the update still runs.
+The Void zsh aliases `up` and `update` both run `~/.config/scripts/update`. If `~/void-packages` exists, the script pulls with `--ff-only` and rebuilds Spotify. It always attempts `sudo xbps-install -Su` after that stage, even if the build fails. A failed stage returns a nonzero status. A second concurrent run exits with status 75.
 
 ### 2. Copy configurations
 
@@ -148,7 +147,7 @@ printf 'Section "InputClass"\n  Identifier "keyboard"\n  MatchIsKeyboard "on"\n 
 
 ### 3. Add a wallpaper
 
-Two dark wallpapers are in `wallpapers/`: `moonridge.png` and `northern-lake.png` (1920x1080). Copy one of them, or a PNG of your own, to `~/Kuvat/Tausta/tausta.png`, then create the lock screen image from it. Change `1920x1080` to your resolution.
+The four 1920×1080 wallpapers in `wallpapers/` are `moonridge.png`, `northern-lake.png`, `void-island.png` and `void-whale.png`. Copy one of them, or a PNG of your own, to `~/Kuvat/Tausta/tausta.png`, then create the lock screen image from it. Change `1920x1080` to your resolution.
 
 ```sh
 mkdir -p ~/Kuvat/Tausta
@@ -284,6 +283,8 @@ The same file controls the logo colours and padding.
 ## Shortcuts
 
 See [`bspwm/keys.txt`](bspwm/keys.txt), or press `Super + F1` on the desktop. When you change `sxhkd/sxhkdrc`, update that file too.
+
+When you switch layouts during fullscreen, the window uses the new layout when you exit fullscreen. Restoring a minimized window on another desktop follows the destination layout.
 
 ## Colours, gaps and wallpaper
 

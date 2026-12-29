@@ -7,32 +7,50 @@ desktop=$(focused_desktop) || exit
 flag=$(float_flag "$desktop")
 save="$run_dir/bspwm-positions-$desktop"
 
+# Publish the new mode before enumerating clients so new windows follow it.
 if [ -f "$flag" ]; then
-  # Back to tiling: remember where the floating windows were
-  rm -f "$flag"
-  : >"$save"
-  for w in $(bspc query -N -d focused -n .window.floating); do
-    # Prints nothing for the windows that should stay floating
-    geometry=$(bspc query -T -n "$w" | jq -r '.client
-      | select(.className != "scratchpad")
-      | .floatingRectangle | "\(.x) \(.y) \(.width) \(.height)"')
-    [ -n "$geometry" ] || continue
-    echo "$w $geometry" >>"$save"
-    bspc node "$w" -t tiled
-  done
+  target=tiled
+  rm -f "$flag" || exit
 else
-  # To floating: float everything, then restore the remembered positions
-  for w in $(bspc query -N -d focused -n .window.tiled); do
-    bspc node "$w" -t floating
-  done
-  if [ -f "$save" ]; then
-    while read -r w x y width height; do
-      bspc query -N -d focused -n "$w.floating" >/dev/null || continue
-      xdotool windowsize "$w" "$width" "$height" windowmove "$w" "$x" "$y"
-    done <"$save"
-  fi
-  # Set the flag last: if interrupted, the next press finishes the job
-  : >"$flag"
+  target=floating
+  : >"$flag" || exit
 fi
 
-polybar-msg action tiling hook 0 >/dev/null 2>&1
+# Read the whole desktop once. Pin changes to that desktop even if focus moves.
+tree=$(bspc query -T -d "$desktop") || exit
+clients=$(printf '%s\n' "$tree" | jq -r '
+  .. | objects | select(.client != null and .client.className != "scratchpad")
+  | [.id, .client.state, .client.lastState,
+     (.client.floatingRectangle | .x, .y, .width, .height)] | @tsv') || exit
+
+if [ "$target" = tiled ]; then
+  : >"$save.tmp" || exit
+fi
+status=0
+while read -r w state last x y width height; do
+  [ -n "$w" ] || continue
+  if [ "$state" = fullscreen ]; then
+    # Change bspwm's return state in the same request, preserving fullscreen.
+    [ "$last" != "$target" ] || continue
+    bspc node "$w" -t "$target" -t fullscreen || status=1
+  elif [ "$state" = floating ] && [ "$target" = tiled ]; then
+    echo "$w $x $y $width $height" >>"$save.tmp" || exit
+    bspc node "$w" -t tiled || status=1
+  elif [ "$state" = tiled ] && [ "$target" = floating ]; then
+    bspc node "$w" -t floating || status=1
+  fi
+done <<END
+$clients
+END
+
+if [ "$target" = tiled ]; then
+  mv "$save.tmp" "$save" || exit
+elif [ -f "$save" ]; then
+  while read -r w x y width height; do
+    bspc query -N -d "$desktop" -n "$w.floating" >/dev/null || continue
+    xdotool windowsize "$w" "$width" "$height" windowmove "$w" "$x" "$y" || status=1
+  done <"$save"
+fi
+# A missing or restarting bar does not invalidate a successful layout change.
+polybar-msg action tiling hook 0 >/dev/null 2>&1 || :
+exit "$status"
