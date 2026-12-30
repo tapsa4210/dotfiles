@@ -2,7 +2,7 @@
 # The desktop's look. After editing, run: ~/.config/theme/apply
 
 # --- Wallpaper (also used for the lock screen) ---
-wallpaper="$HOME/Kuvat/Tausta/tausta.png"
+wallpaper="$HOME/.config/wallpapers/baltic-light.png"
 
 # --- Space between windows, in pixels ---
 gap=10
