@@ -3,6 +3,19 @@
 set -eu
 (( EUID )) || { echo 'Run tests as a regular user' >&2; exit 1; }
 unset CDPATH
+case ${1:-} in
+  --portable) exchange=0 ;;
+  ""|--require-exchange)
+    if mv --help | grep -q -- --exchange; then
+      exchange=1
+    elif [[ ${1:-} == --require-exchange ]]; then
+      echo 'GNU mv with --exchange is required for the rollback job' >&2
+      exit 1
+    else
+      exchange=0
+    fi ;;
+  *) exit 2 ;;
+esac
 cd "$(dirname "$0")/.."
 update=$PWD/scripts/update
 tmp=$(mktemp -d)
@@ -38,9 +51,14 @@ chmod +x dist/linux-unpacked/vesktop
 STUB
 cat >"$tmp/bin/mv" <<'STUB'
 #!/bin/bash
-case ${FAULT:-} in
-  exchange) exit 1 ;;
-  interrupt) kill -TERM "$PPID"; exit 1 ;;
+case "${FAULT:-}:${!#}" in
+  exchange:*/vesktop|rotation:*/vesktop.previous) exit 1 ;;
+  interrupt:*/vesktop) kill -TERM "$PPID"; exit 1 ;;
+  swapped:*/vesktop|rotated:*/vesktop.previous)
+    "$REAL_MV" "$@" || exit 1
+    kill -TERM "$PPID"
+    exit 0 ;;
+  recovery:*/vesktop.previous|recovery:*/dist/linux-unpacked) exit 1 ;;
 esac
 exec "$REAL_MV" "$@"
 STUB
@@ -85,12 +103,35 @@ for fault in install incomplete exchange interrupt; do
   ! compgen -G "$HOME/.local/opt/.vesktop-build.*" >/dev/null || exit 1
   if [[ $fault == install ]]; then [[ $(<"$LOG") == 'install --frozen-lockfile' ]]; fi
 done
-check 0 "${only[@]}"
-[[ $(<"$app/.version") == v1.10.0 ]]
-check 0 --rollback-vesktop
-[[ $(<"$app/.version") == old ]]
-check 0 --rollback-vesktop
-[[ $(<"$app/.version") == v1.10.0 ]]
+if (( exchange )); then
+  FAULT=rotation check 1 "${only[@]}"
+  [[ $(<"$app/.version") == old && ! -e $app.previous ]]
+  check 0 "${only[@]}"
+  [[ $(<"$app/.version") == v1.10.0 ]]
+  mkdir "$app/.kaamos-backup"
+  check 1 --rollback-vesktop
+  [[ $(<"$app/.version") == v1.10.0 && $(<"$app.previous/.version") == old ]]
+  rmdir "$app/.kaamos-backup"
+  check 0 --rollback-vesktop
+  [[ $(<"$app/.version") == old && -f $app.previous/.kaamos-backup ]]
+  check 0 --rollback-vesktop
+  [[ $(<"$app/.version") == v1.10.0 ]]
+  git -C "$tmp/source" tag v1.11.0
+  for fault in exchange rotation swapped; do
+    expected=1
+    if [[ $fault == swapped ]]; then expected=143; fi
+    FAULT=$fault check "$expected" "${only[@]}"
+    [[ $(<"$app/.version") == v1.10.0 && $(<"$app.previous/.version") == old ]]
+    ! compgen -G "$HOME/.local/opt/.vesktop-build.*" >/dev/null || exit 1
+  done
+  FAULT=rotated check 143 "${only[@]}"
+  [[ $(<"$app/.version") == v1.11.0 && $(<"$app.previous/.version") == v1.10.0 ]]
+  check 0 --rollback-vesktop
+  git -C "$tmp/source" tag -d v1.11.0 >/dev/null
+else
+  echo 'Skipping successful directory exchanges only'
+  echo v1.10.0 >"$app/.version"
+fi
 git -C "$tmp/source" tag -d v1.10.0 v1.2.0 >/dev/null
 check 1 "${only[@]}"
 [[ ! -s $LOG && $(<"$app/.version") == v1.10.0 ]]
@@ -121,4 +162,19 @@ FAULT=bootstrap check 1 --skip-vesktop
 [[ $(<"$LOG") == $'bootstrap-update\nxbps-install -Su' ]]
 check 0 --skip-vesktop
 [[ $(<"$LOG") == $'bootstrap-update\npkg spotify\nxbps-install -Su' ]]
+for checkout in "$tmp/source" "$HOME/void-packages"; do
+  git -C "$checkout" -c user.name=test -c user.email=test@example.org commit -qm "$checkout" --allow-empty
+done
+check 1 --skip-vesktop
+[[ $(<"$LOG") == 'xbps-install -Su' ]]
+if (( exchange )); then
+  # A second failure during recovery must leave the displaced install intact.
+  rm "$app"
+  mv "$tmp/original" "$app"
+  git -C "$tmp/source" tag v1.12.0
+  FAULT=recovery check 1 "${only[@]}"
+  saved=("$HOME"/.local/opt/.vesktop-build.*/src/dist/linux-unpacked)
+  [[ $(<"${saved[0]}/.version") == v1.10.0 && $(<"$app.previous/.version") == v1.11.0 ]]
+  grep -Fq 'Kept build and recovery files' "$tmp/output"
+fi
 echo "PASS: $count cases"

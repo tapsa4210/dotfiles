@@ -1,6 +1,7 @@
 #!/bin/bash
 # Change the desktop and i3lock together without restarting bspwm.
 set -eu
+umask 077
 cd "$HOME/.config"
 fail() {
     echo "$*" >&2
@@ -44,27 +45,56 @@ case ${1:-pick} in
         done
         (( ${#pool[@]} )) || fail "No other wallpaper"
         next=${pool[RANDOM % ${#pool[@]}]} ;;
-    reset) next="$PWD/wallpapers/baltic-light.png" ;;
+    reset) next=$default_wallpaper ;;
 esac
 lock="$HOME/Kuvat/Tausta/lock.png"
 mkdir -p "${lock%/*}" "${kaamos_state%/*}"
-[[ ! -d $lock && ! -d $kaamos_state ]] || fail "Invalid wallpaper destination"
-image=$(mktemp "$lock.XXXXXXXX")
+for dest in "$lock" "$kaamos_state"; do
+    [[ ! -L $dest && ( ! -e $dest || -f $dest ) ]] || fail "Invalid destination: $dest"
+done
+stage=$(mktemp -d "$lock.XXXXXXXX")
+image=$stage/new.png
 state=
-trap 'rm -f -- "$image" "$state"' EXIT
+started=false
+finish() {
+    local failed=false
+    trap '' HUP INT TERM
+    # A successful final rename consumes $state, even on an immediate signal.
+    if $started && [[ -e $state ]]; then
+        if [[ ! -e $image ]]; then
+            if [[ -f $stage/before.png ]]; then
+                mv -fT -- "$stage/before.png" "$lock" || failed=true
+            else
+                rm -f -- "$lock" || failed=true
+            fi
+        fi
+        feh --no-fehbg --bg-fill "$wallpaper" || failed=true
+    fi
+    if $failed; then
+        echo "Wallpaper recovery incomplete. Inspect $stage and $state" >&2
+        exit 1
+    fi
+    [[ -z $state ]] || rm -f -- "$state"
+    rm -rf -- "$stage"
+}
+trap finish EXIT
 trap 'exit 1' HUP INT TERM
 state=$(mktemp "$kaamos_state.XXXXXXXX")
 size=$(xdotool getdisplaygeometry) || fail "Cannot read screen size"
 magick "$next" -resize "${size/ /x}^" -gravity center -extent "${size/ /x}" "png:$image" || fail "Cannot render $next"
 [[ -s $image ]] || fail "Empty lock image"
-if [[ $wallpaper == "$next" && -r $kaamos_state ]]; then
+if [[ ${1:-pick} == reset ]]; then
+    # An empty first line follows future edits to the configured default.
+    printf '\n%s\n' "$wallpaper" > "$state"
+elif [[ $wallpaper == "$next" && -r $kaamos_state ]]; then
     cp "$kaamos_state" "$state"
 else
     printf '%s\n%s\n' "$next" "$wallpaper" > "$state"
 fi
-feh --no-fehbg --bg-fill "$next" || fail "Cannot set wallpaper"
-if ! mv -fT "$image" "$lock"; then
-    feh --no-fehbg --bg-fill "$wallpaper" || :
-    fail "Cannot install the new lock image"
+if [[ -f $lock ]]; then
+    cp -p --reflink=auto -- "$lock" "$stage/before.png" || fail "Cannot back up the lock image"
 fi
+started=true
+feh --no-fehbg --bg-fill "$next" || fail "Cannot set wallpaper"
+mv -fT "$image" "$lock" || fail "Cannot install the new lock image"
 mv -fT "$state" "$kaamos_state" || fail "Cannot save wallpaper selection"

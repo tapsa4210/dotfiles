@@ -8,8 +8,8 @@ autoload -Uz compinit && compinit
 alias ls='ls --color=auto'
 alias ll='ls -lah'
 if (( $+commands[xbps-install] )); then
-  alias up=~/.config/scripts/update update=~/.config/scripts/update
-  alias cleanup=~/.config/scripts/cleanup snapshot=~/.config/scripts/snapshot health=~/.config/scripts/health
+  alias up='~/.config/scripts/update' update='~/.config/scripts/update'
+  alias cleanup='~/.config/scripts/cleanup' snapshot='~/.config/scripts/snapshot' health='~/.config/scripts/health'
 elif (( $+commands[yay] )); then
   alias update='yay -Syu'
 else

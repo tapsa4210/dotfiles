@@ -2,7 +2,8 @@
 # The desktop's look. After editing, run: ~/.config/theme/apply
 
 # --- Wallpaper (also used for the lock screen) ---
-wallpaper="$HOME/.config/wallpapers/baltic-light.png"
+default_wallpaper="$HOME/.config/wallpapers/baltic-light.png"
+wallpaper=$default_wallpaper
 
 login_wallpaper="$HOME/.config/wallpapers/void-linux.png"
 

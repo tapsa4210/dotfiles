@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-export HOME=$tmp XDG_STATE_HOME=$tmp/state PATH=$tmp/bin:$PATH
+export HOME=$tmp XDG_STATE_HOME=$tmp/state XDG_CACHE_HOME=$tmp/cache PATH=$tmp/bin:$PATH
 mkdir -p "$tmp"/{.config/scripts,bin,svc}
 ln -s .config/zshrc "$tmp/.zshrc"
 echo '  alias up=~/.config/scripts/update update=~/.config/scripts/update' >"$tmp/.config/zshrc"
@@ -15,6 +15,22 @@ python3 install-tools.py apply
 python3 install-tools.py apply
 test -L "$tmp/.zshrc"
 zsh -fc 'source ~/.zshrc; alias cleanup health update snapshot up'
+# Repointing a link to a byte-identical file must still stop undo.
+cp "$tmp/.config/zshrc" "$tmp/second"
+ln -sfn second "$tmp/.zshrc"
+if python3 install-tools.py undo; then exit 1; fi
+cmp "$tmp/second" "$tmp/.config/zshrc"
+test -x "$tmp/.config/scripts/health"
+ln -sfn .config/zshrc "$tmp/.zshrc"
+# Inspect both the upgraded aliases and the ones shipped for a fresh install.
+spaced="$tmp/home with spaces"
+mkdir -p "$spaced/.config"
+ln -s "$tmp/.config/scripts" "$spaced/.config/scripts"
+for cmd in xbps-install fastfetch fzf zoxide starship; do ln -s /bin/true "$tmp/bin/$cmd"; done
+for rc in "$tmp/.config/zshrc" zsh/zshrc; do
+  cp "$rc" "$spaced/.zshrc"
+  HOME="$spaced" zsh -fc 'source ~/.zshrc; eval "update --dry-run"' | grep -q '^Void:'
+done
 for cmd in sudo pnpm xbps-remove xbps-query; do
   cat >"$tmp/bin/$cmd" <<'STUB'
 #!/bin/bash
@@ -29,14 +45,58 @@ scripts/cleanup 2>/dev/null
 scripts/cleanup --apply 2>/dev/null
 grep -qx 'sudo xbps-remove -O' "$tmp/log"
 grep -qx 'pnpm store prune' "$tmp/log"
-sed "s|Path('/var/service')|Path('$tmp/svc')|" scripts/snapshot >"$tmp/snapshot"
+mkdir -p "$XDG_STATE_HOME/kaamos"
+echo custom > "$XDG_STATE_HOME/kaamos/wallpapers"
+printf 'skip me' > "$tmp/.config/scripts/"$'two\nlines'
+printf 'keep me' > "$tmp/.config/scripts/"'a\b'
+sed -e "s|Path('/var/service')|Path('$tmp/svc')|" \
+    -e "s|Path('/'+folder)|Path('$tmp/etc-fixture')|" \
+    -e "s|Path('/boot')|Path('$tmp/boot')|" \
+    -e "s|Path('/'+x)|Path('$tmp/fs/'+x)|" scripts/snapshot >"$tmp/snapshot"
 python3 "$tmp/snapshot" >"$tmp/summary"
 ! grep starship "$tmp/summary" || exit 1
 mkdir "$tmp/check"
-(cd "$tmp/check"; unzip -q "$tmp"/Kaamos-backups/*.zip; sha256sum -c SHA256SUMS >/dev/null)
+(cd "$tmp/check"; unzip -q "$tmp"/Kaamos-backups/*.zip; sha256sum --strict -c SHA256SUMS >/dev/null)
+cmp "$XDG_STATE_HOME/kaamos/wallpapers" "$tmp/check/home/.local/state/kaamos/wallpapers"
+grep -q 'Unsupported control character.*two' "$tmp/check/notes.txt"
+rm "$tmp/.config/scripts/"$'two\nlines' "$tmp/.config/scripts/"'a\b'
 echo 'local edits' >>"$tmp/.config/scripts/health"
 if python3 install-tools.py undo; then exit 1; fi
 cp scripts/health "$tmp/.config/scripts/health"
 python3 install-tools.py undo
 diff -r "$tmp/original" "$tmp/.config"
+# Content can match even when a ZIP extraction dropped the execute bit.
+cp scripts/* "$tmp/.config/scripts/"
+chmod 640 "$tmp/.config/scripts/health"
+cp zsh/zshrc "$tmp/.config/zshrc"
+python3 install-tools.py check | grep -q 'health'
+[[ $(stat -c %a "$tmp/.config/scripts/health") == 640 ]]
+python3 install-tools.py apply
+[[ $(stat -c %a "$tmp/.config/scripts/health") == 740 ]]
+python3 install-tools.py undo
+[[ $(stat -c %a "$tmp/.config/scripts/health") == 640 ]]
+
+# Simulate a successful status report with a service that failed to come up.
+mkdir -p "$tmp"/{boot,lib/modules/test,proc/sys/kernel,proc/pressure,usr/share/xsessions,var/service/dbus}
+for f in boot/vmlinuz-test boot/initramfs-test.img lib/modules/test/modules.dep proc/sys/kernel/tainted proc/pressure/memory; do
+  echo 0 >"$tmp/$f"
+done
+cp system/kaamos.desktop "$tmp/usr/share/xsessions/"
+for cmd in free swapon df xbps-pkgdb; do ln -s /bin/true "$tmp/bin/$cmd"; done
+printf '#!/bin/sh\necho test\n' >"$tmp/bin/uname"
+printf '#!/bin/sh\nexec "$@"\n' >"$tmp/bin/sudo"
+cat >"$tmp/bin/sv" <<'STUB'
+#!/bin/sh
+case "$*" in
+  status*) echo "down: dbus: 30s, normally up, want up" ;;
+  *check*) exit "${SERVICE_FAILURE:-0}" ;;
+  *) exit 2 ;;
+esac
+STUB
+chmod +x "$tmp/bin/"{uname,sudo,sv}
+sed -E 's#/(boot|lib/modules|proc|usr/share/xsessions|var/service)#$HOME/\1#g' scripts/health >"$tmp/health"
+for arg in '' --full; do
+  bash "$tmp/health" "$arg" >/dev/null
+  if SERVICE_FAILURE=1 bash "$tmp/health" "$arg" >/dev/null 2>&1; then exit 1; fi
+done
 echo 'PASS toolkit'
