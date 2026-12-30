@@ -105,13 +105,35 @@ END
 live=false
 if [ -n "${DISPLAY:-}" ] && pgrep -u "$(id -u)" -x bspwm >/dev/null; then
   live=true
-  geometry=$(xdotool getdisplaygeometry)
-  size=$(printf '%s' "$geometry" | tr ' ' x)
-  lock=$HOME/Kuvat/Tausta/lock.png
-  mkdir -p "${lock%/*}"
-  lock_tmp=$(mktemp "$lock.XXXXXXXX")
-  magick "$wallpaper" -resize "$size^" -gravity center -extent "$size" "png:$lock_tmp"
-  [ -s "$lock_tmp" ] || exit 1
+fi
+
+# An optional wallpaper must not block colours or gaps. Never replace a
+# working lock image with an empty or partially rendered file.
+lock_ready=false
+if $live || [ "${1:-}" = --login ]; then
+  if [ ! -f "$wallpaper" ] || [ ! -r "$wallpaper" ]; then
+    echo "Warning: wallpaper missing or unreadable: $wallpaper" >&2
+  elif $live; then
+    lock=$HOME/Kuvat/Tausta/lock.png
+    if geometry=$(xdotool getdisplaygeometry) &&
+       size=$(printf '%s' "$geometry" | tr ' ' x) &&
+       mkdir -p "${lock%/*}" &&
+       lock_tmp=$(mktemp "$lock.XXXXXXXX") &&
+       magick "$wallpaper" -resize "$size^" -gravity center -extent "$size" "png:$lock_tmp" &&
+       [ -s "$lock_tmp" ]; then
+      lock_ready=true
+    else
+      echo "Warning: could not render $wallpaper. Keeping the current lock image." >&2
+    fi
+  fi
+fi
+
+# An explicit login update requires a valid image, even outside X11.
+if [ "${1:-}" = --login ] && ! $lock_ready; then
+  if [ ! -f "$wallpaper" ] || ! magick "$wallpaper" null:; then
+    echo "Cannot update the login background from $wallpaper" >&2
+    exit 1
+  fi
 fi
 
 for file in $files; do
@@ -121,7 +143,9 @@ done
 if [ "${1:-}" = --login ]; then
   sudo install -m644 "$wallpaper" /usr/share/sddm/themes/tapsa/background.png
 fi
-if $live; then mv -fT "$lock_tmp" "$lock"; fi
+if $lock_ready && ! mv -fT "$lock_tmp" "$lock"; then
+  echo "Warning: could not replace $lock. Keeping the current lock image." >&2
+fi
 changed=
 $live || exit 0
 

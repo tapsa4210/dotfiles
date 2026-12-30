@@ -2,6 +2,9 @@
 # bspwm external rule: new windows float on desktops in floating mode.
 # shellcheck source=lib.sh
 . "${0%/*}/lib.sh"
+# Wait for an in-progress layout change before choosing a new window’s mode.
+exec 8>>"$run_dir/bspwm-layout.lock"
+flock -s -w 5 8 || exit 1
 # $4 lists what other rules decided, e.g. "desktop=^2 state=..."
 rule() { printf '%s\n' "$1" | tr ' ' '\n' | sed -n "s/^$2=//p"; }
 desktop=$(rule "$4" desktop)
