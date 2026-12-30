@@ -1,0 +1,41 @@
+#!/bin/bash
+set -u
+case ${1:-} in
+  --help|-h) echo 'health [--full]   Include privileged XBPS integrity check with --full'; exit ;;
+  ""|--full) ;;
+  *) exit 2 ;;
+esac
+(( EUID && $# <= 1 )) || exit 2
+rc=0
+check() { "$@" || { echo "Check failed: $*" >&2; rc=1; }; }
+echo '==> Running kernel'
+k=$(uname -r)
+echo "$k"
+for f in "/boot/vmlinuz-$k" "/boot/initramfs-$k.img" "/lib/modules/$k/modules.dep"; do
+  [[ -s $f ]] || { echo "Missing or empty: $f"; rc=1; }
+done
+printf 'Kernel taint flags (decimal): '
+check cat /proc/sys/kernel/tainted
+echo '==> Memory, swap and storage'
+check free -h
+check swapon --show
+check df -h / "$HOME" /boot
+check cat /proc/pressure/memory
+echo '==> Packages'
+set -o pipefail
+xbps-query -l | wc -l || rc=1
+echo 'Orphans'
+check xbps-query -O
+echo 'Held packages'
+check xbps-query -H
+echo '==> Kaamos session'
+check grep -Fx 'Exec=dbus-run-session bspwm' /usr/share/xsessions/kaamos.desktop
+echo '==> Runit'
+if [[ ${1:-} == --full ]]; then
+  check sudo sv status /var/service/*
+  check sudo xbps-pkgdb -a
+else
+  check sv status /var/service/*
+  echo 'Use health --full for privileged service and package checks.'
+fi
+exit "$rc"

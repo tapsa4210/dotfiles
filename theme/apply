@@ -61,7 +61,7 @@ cat >"$stage/colors.rasi" <<END
 * {
     bg: $bg;
     bg-alt: ${bg_alt}99;
-    bg-window: ${bg}b3;
+    bg-window: ${bg}cc;
     fg: $fg;
     accent: $accent;
     muted: $muted;
@@ -76,7 +76,7 @@ foreground = "$fg"
 
 [colors.cursor]
 text = "$bg"
-cursor = "$fg"
+cursor = "$bright"
 
 [colors.selection]
 text = "$bg"
@@ -110,10 +110,10 @@ fi
 # An optional wallpaper must not block colours or gaps. Never replace a
 # working lock image with an empty or partially rendered file.
 lock_ready=false
-if $live || [ "${1:-}" = --login ]; then
+if $live; then
   if [ ! -f "$wallpaper" ] || [ ! -r "$wallpaper" ]; then
     echo "Warning: wallpaper missing or unreadable: $wallpaper" >&2
-  elif $live; then
+  else
     lock=$HOME/Kuvat/Tausta/lock.png
     if geometry=$(xdotool getdisplaygeometry) &&
        size=$(printf '%s' "$geometry" | tr ' ' x) &&
@@ -129,9 +129,9 @@ if $live || [ "${1:-}" = --login ]; then
 fi
 
 # An explicit login update requires a valid image, even outside X11.
-if [ "${1:-}" = --login ] && ! $lock_ready; then
-  if [ ! -f "$wallpaper" ] || ! magick "$wallpaper" null:; then
-    echo "Cannot update the login background from $wallpaper" >&2
+if [ "${1:-}" = --login ]; then
+  if [ ! -f "$login_wallpaper" ] || ! magick "$login_wallpaper" null:; then
+    echo "Cannot update the login background from $login_wallpaper" >&2
     exit 1
   fi
 fi
@@ -141,7 +141,7 @@ for file in $files; do
   changed="$file $changed"
 done
 if [ "${1:-}" = --login ]; then
-  sudo install -m644 "$wallpaper" /usr/share/sddm/themes/tapsa/background.png
+  sudo install -m644 "$login_wallpaper" /usr/share/sddm/themes/tapsa/background.png
 fi
 if $lock_ready && ! mv -fT "$lock_tmp" "$lock"; then
   echo "Warning: could not replace $lock. Keeping the current lock image." >&2

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Kaamos
+Comment=Kaamos desktop environment based on bspwm
+Exec=dbus-run-session bspwm
+Type=Application
+DesktopNames=bspwm

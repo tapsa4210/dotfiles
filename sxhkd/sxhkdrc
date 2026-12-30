@@ -6,7 +6,7 @@ super + Return
 super + s
     ~/.config/bspwm/scratchpad
 super + d
-    rofi -show drun
+    ~/.config/rofi/launcher
 super + Tab
     rofi -show window
 super + b
@@ -15,6 +15,14 @@ super + e
     thunar
 super + m
     ~/.config/bspwm/spotify
+
+# --- Kaamos ---
+super + w
+    ~/.config/theme/wallpaper pick
+super + shift + w
+    ~/.config/theme/wallpaper random
+super + alt + w
+    ~/.config/theme/wallpaper previous
 
 # --- Windows ---
 super + q
@@ -34,15 +42,9 @@ super + shift + f
 super + {_,shift + }{h,j,k,l}
     bspc node -{f,s} {west,south,north,east}
 
-# resize
-super + alt + h
-    bspc node -z right -30 0 || bspc node -z left -30 0
-super + alt + j
-    bspc node -z bottom 0 30 || bspc node -z top 0 30
-super + alt + k
-    bspc node -z bottom 0 -30 || bspc node -z top 0 -30
-super + alt + l
-    bspc node -z right 30 0 || bspc node -z left 30 0
+# resize without easing
+super + alt + {h,j,k,l}
+    ~/.config/bspwm/resize {h,j,k,l}
 
 # --- Desktops ---
 super + {1-5}

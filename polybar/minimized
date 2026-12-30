@@ -1,11 +1,14 @@
 #!/bin/sh
 # Counts minimized windows, updating only when bspwm reports a change.
 count() {
-  n=0
-  for w in $(bspc query -N -n .hidden.window); do
-    bspc query -T -n "$w" | jq -e '.client.className == "scratchpad"' >/dev/null ||
-      n=$((n + 1))
-  done
+  # Avoid a tree dump when no windows are hidden.
+  if [ -z "$(bspc query -N -n .hidden.window)" ]; then echo; return; fi
+  n=$(bspc wm -d | jq -r '
+    [.monitors[].desktops[].root
+     | recurse(.firstChild?, .secondChild?; . != null)
+     | select(.hidden and .client != null and .client.className != "scratchpad")]
+    | length') || n=0
+  n=${n:-0}
   if [ "$n" -gt 0 ]; then printf '\357\213\221 %s \n' "$n"; else echo; fi
 }
 

@@ -1,4 +1,8 @@
-configuration { show-icons: true; }
+configuration {
+    show-icons: false;
+    display-drun: "Apps";
+    display-window: "Windows";
+}
 @theme "/dev/null"
 
 @import "colors.rasi"
@@ -9,13 +13,13 @@ configuration { show-icons: true; }
     text-color: @fg;
 }
 
-window { transparency: "real"; width: 30%; background-color: @bg-window; border: 3px; border-color: @accent; border-radius: 10px; }
-mainbox { padding: 12px; spacing: 10px; children: [ inputbar, message, listview ]; }
+window { transparency: "real"; location: center; width: 460px; background-color: @bg-window; border: 3px; border-color: @accent; border-radius: 10px; }
+mainbox { padding: 14px; spacing: 10px; children: [ inputbar, message, listview ]; }
 inputbar { padding: 8px 10px; spacing: 10px; background-color: @bg-alt; border-radius: 6px; children: [ prompt, entry ]; }
 prompt { text-color: @muted; }
-listview { lines: 7; scrollbar: false; fixed-height: false; }
+listview { lines: 7; spacing: 3px; scrollbar: false; fixed-height: false; }
 
-element { padding: 6px 10px; spacing: 10px; border-radius: 6px; }
+element { padding: 8px 10px; spacing: 10px; border-radius: 6px; }
 element selected { background-color: @accent; text-color: @bg; }
 element-icon, element-text { background-color: transparent; text-color: inherit; }
-element-icon { size: 22px; }
+element-icon { size: 20px; }

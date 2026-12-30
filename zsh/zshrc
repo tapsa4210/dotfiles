@@ -9,13 +9,16 @@ alias ls='ls --color=auto'
 alias ll='ls -lah'
 if (( $+commands[xbps-install] )); then
   alias up=~/.config/scripts/update update=~/.config/scripts/update
+  alias cleanup=~/.config/scripts/cleanup snapshot=~/.config/scripts/snapshot health=~/.config/scripts/health
 elif (( $+commands[yay] )); then
   alias update='yay -Syu'
 else
   alias update='sudo pacman -Syu'
 fi
 
-export PATH="$PATH:$HOME/.local/bin"
+typeset -U path PATH
+path+=("$HOME/.local/bin")
+export PATH
 
 (( $+commands[starship] )) && eval "$(starship init zsh)"
 (( $+commands[fzf] )) && source <(fzf --zsh)

@@ -1,0 +1,42 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export HOME=$tmp XDG_STATE_HOME=$tmp/state PATH=$tmp/bin:$PATH
+mkdir -p "$tmp"/{.config/scripts,bin,svc}
+ln -s .config/zshrc "$tmp/.zshrc"
+echo '  alias up=~/.config/scripts/update update=~/.config/scripts/update' >"$tmp/.config/zshrc"
+echo original >"$tmp/.config/scripts/update"
+cp -a "$tmp/.config" "$tmp/original"
+python3 install-tools.py check
+diff -r "$tmp/.config" "$tmp/original"
+python3 install-tools.py apply
+python3 install-tools.py apply
+test -L "$tmp/.zshrc"
+zsh -fc 'source ~/.zshrc; alias cleanup health update snapshot up'
+for cmd in sudo pnpm xbps-remove xbps-query; do
+  cat >"$tmp/bin/$cmd" <<'STUB'
+#!/bin/bash
+echo "${0##*/} $*" >>"$HOME/log"
+if [[ $1 == -m ]]; then echo 'mesa-vulkan-intel-32bit-26.2.8_2'; fi
+if [[ $1 == -l ]]; then echo 'ii mesa-vulkan-intel-32bit-26.2.8_2'; fi
+STUB
+  chmod +x "$tmp/bin/$cmd"
+done
+scripts/cleanup 2>/dev/null
+! grep -E '^(sudo|pnpm)' "$tmp/log" || exit 1
+scripts/cleanup --apply 2>/dev/null
+grep -qx 'sudo xbps-remove -O' "$tmp/log"
+grep -qx 'pnpm store prune' "$tmp/log"
+sed "s|Path('/var/service')|Path('$tmp/svc')|" scripts/snapshot >"$tmp/snapshot"
+python3 "$tmp/snapshot" >"$tmp/summary"
+! grep starship "$tmp/summary" || exit 1
+mkdir "$tmp/check"
+(cd "$tmp/check"; unzip -q "$tmp"/Kaamos-backups/*.zip; sha256sum -c SHA256SUMS >/dev/null)
+echo 'local edits' >>"$tmp/.config/scripts/health"
+if python3 install-tools.py undo; then exit 1; fi
+cp scripts/health "$tmp/.config/scripts/health"
+python3 install-tools.py undo
+diff -r "$tmp/original" "$tmp/.config"
+echo 'PASS toolkit'

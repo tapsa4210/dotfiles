@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Read-only inventory of a Void desktop. Run as the desktop user."""
+import os, sys, subprocess, hashlib, zipfile, stat, datetime
+from pathlib import Path
+if os.geteuid()==0:
+    sys.exit("Run as your desktop user, without sudo.")
+os.umask(0o077)
+home=Path.home()
+dest=home/'Kaamos-backups'
+dest.mkdir(mode=0o700,exist_ok=True)
+stamp=datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+out=dest/f'kaamos-{stamp}.zip'
+tmp=out.with_suffix('.partial')
+notes=[]
+def query(flag):
+    return subprocess.check_output(['xbps-query',flag],text=True,env=dict(os.environ,LC_ALL='C'))
+manual=query('-m')
+installed=query('-l')
+names=[]
+for line in manual.splitlines():
+    pkg,sep,ver=line.strip().rpartition('-')
+    if not sep or not pkg or not ver or any(c.isspace() for c in pkg):
+        sys.exit('Unexpected xbps-query -m output: '+line)
+    names.append(pkg)
+if not names or not installed.strip(): sys.exit('Empty package inventory')
+services=[]
+for p in sorted(Path('/var/service').iterdir()):
+    if p.is_symlink() or p.is_dir():
+        services.append(f"{p.name}\t{p.resolve()}\t{'down file' if (p/'down').exists() else 'enabled'}")
+guide="""Kaamos recovery notes
+
+Keep this private. It may include personal scripts, local paths and embedded
+credentials. The zip is not encrypted. Store a second copy off the laptop.
+This is a rebuild kit, not a disk image. Personal data, XBPS binaries, keys,
+Wi-Fi passwords, application profiles, wallpapers and boot images need separate
+backups. Check notes.txt for skipped files. Symlinks within the selected roots
+are captured as regular files, with link targets recorded in links.txt.
+
+1. Extract into a new empty directory. From there run sha256sum -c SHA256SUMS.
+2. On a working Void glibc install review inventory/manual.txt. First install
+   the required repository packages (void-repo-*), refresh indexes, then preview
+   the remaining list with xargs -r xbps-install -n < inventory/manual.txt.
+   Review local or restricted packages separately. Exact versions are recorded
+   for reference only. Restore void-packages and its local repository separately. Rebuild Vesktop with update --skip-system --skip-spotify.
+3. Compare home/ against your home directory. Merge only the files you want,
+   preserving executable bits with unzip and cp -a. Recreate symlinks manually
+   if desired. Verify the wallpaper paths, fonts, shortcuts and audio setup.
+4. Review system/ file by file. Do not copy wholesale. Check the hardware IDs
+   in udev rules and keep the PipeWire and WirePlumber startup order. Compare
+   inventory/services.tsv against /var/service. For a missing service review
+   /etc/sv/NAME and its down file before sudo ln -s /etc/sv/NAME /var/service/.
+   Enabling a service this way can start it immediately.
+5. Keep a working stock kernel. Use the saved /boot/config-* as input for a
+   fresh kernel tree with make olddefconfig. Check the release suffix, VMD,
+   NVMe, ext4 and i915 before building. Validate dracut and GRUB for the new
+   installation. Never reuse another machine's root UUID.
+"""
+links=[]
+hashes={}
+def save(p,key,parents=()):
+    try:
+        if p.is_symlink(): links.append(f'{key}\t{os.readlink(p)}')
+        real=p.resolve(strict=True)
+        if not any(r==real or r in real.parents for r in allowed):
+            notes.append(f'Outside selected roots: {key}')
+            return
+        info=real.stat()
+        if stat.S_ISDIR(info.st_mode):
+            if real in parents:
+                notes.append('Loop: '+key)
+                return
+            for child in sorted(real.iterdir()):
+                if child.name in ('.git','node_modules','__pycache__'): continue
+                save(child,key+'/'+child.name,parents+(real,))
+        elif stat.S_ISREG(info.st_mode) and info.st_size<=32*1024**2:
+            data=real.read_bytes()
+            entry=zipfile.ZipInfo.from_file(real,key)
+            archive.writestr(entry,data,compress_type=zipfile.ZIP_DEFLATED)
+            hashes[key]=hashlib.sha256(data).hexdigest()
+        else: notes.append('Special or over 32 MiB: '+key)
+    except (OSError,RuntimeError) as e: notes.append(f'{key}: {e}')
+def add(key,data):
+    if isinstance(data,str): data=data.encode()
+    archive.writestr(key,data)
+    hashes[key]=hashlib.sha256(data).hexdigest()
+paths=[(home/x,'home/'+x) for x in ['.zshrc','.local/share/fonts']+
+       ['.config/'+s for s in 'bspwm sxhkd polybar picom theme alacritty dunst rofi fastfetch scripts zsh'.split()]]
+for rel in ['.config/fontconfig/fonts.conf','.config/gtk-3.0/settings.ini','.config/gtk-4.0/settings.ini','.local/state/kaamos/wallpapers','.config/starship.toml','.local/opt/vesktop/.version']:
+    if (home/rel).is_file(): paths.append((home/rel,'home/'+rel))
+for f in (home/'.local/share/applications').glob('*vesktop*.desktop'):
+    paths.append((f,'home/'+str(f.relative_to(home))))
+system=['etc/default/grub','etc/sv/zramen/conf','etc/udev/rules.d/99-disable-goodix.rules',
+        'etc/cron.weekly/fstrim','usr/share/xsessions/kaamos.desktop']
+for folder in ['etc/dracut.conf.d','etc/pipewire/pipewire.conf.d','etc/sddm.conf.d','etc/sysctl.d']:
+    system.extend(str(p.relative_to('/')) for p in Path('/'+folder).glob('*.conf'))
+system.extend(str(p.relative_to('/')) for p in Path('/boot').glob('config-*'))
+paths.extend((Path('/'+x),'system/'+x) for x in system)
+allowed=[p.resolve() for p,k in paths]
+try:
+    with zipfile.ZipFile(tmp,'x',zipfile.ZIP_DEFLATED) as archive:
+        add('RESTORE.txt',guide)
+        add('inventory/manual.txt','\n'.join(sorted(names))+'\n')
+        add('inventory/manual-versions.txt',manual)
+        add('inventory/installed.txt',installed)
+        add('inventory/services.tsv','\n'.join(services)+'\n')
+        add('inventory/kernel.txt',os.uname().release+'\n')
+        for p,k in paths: save(p,k)
+        add('links.txt','\n'.join(links)+'\n')
+        add('notes.txt','\n'.join(notes)+'\n')
+        archive.writestr('SHA256SUMS',''.join(f'{v}  {k}\n' for k,v in hashes.items()))
+    with zipfile.ZipFile(tmp) as z:
+        if z.testzip() or any(hashlib.sha256(z.read(k)).hexdigest()!=v for k,v in hashes.items()):
+            raise ValueError('Archive verification failed')
+    tmp.rename(out)
+finally:
+    tmp.unlink(missing_ok=True)
+print(f'Verified {len(hashes)} files, {len(names)} manual packages, {len(services)} services')
+print('Skipped or missing:',len(notes))
+for n in notes: print(n)
+print(out)

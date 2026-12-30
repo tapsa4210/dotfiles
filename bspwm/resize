@@ -1,0 +1,50 @@
+#!/bin/bash
+# bspwm pauses IPC during pointer grabs, so query X directly.
+set -u
+# shellcheck source=lib.sh
+. "$HOME/.config/bspwm/lib.sh"
+marked=()
+clear_marks() {
+    local id
+    for id in "${marked[@]}"; do
+        xprop -id "$id" -remove _KAAMOS_RESIZE 2>/dev/null || :
+    done
+    marked=()
+}
+mark() {
+    local id list
+    list=$(LC_ALL=C xprop -root _NET_CLIENT_LIST)
+    for id in ${list//,/ }; do
+        [[ $id =~ ^0x[[:xdigit:]]+$ ]] || continue
+        marked+=("$id")
+        xprop -id "$id" -f _KAAMOS_RESIZE 32c -set _KAAMOS_RESIZE 1 2>/dev/null || :
+    done
+}
+trap clear_marks EXIT
+trap 'exit 0' HUP INT TERM
+if [[ ${1:-} == watch ]]; then
+    exec 8>"$run_dir/kaamos-resize-watch.lock"
+    flock -n 8 || exit 0
+    printf '%s\n' "$$" > "$run_dir/kaamos-resize-watch.pid"
+    while read -r event _ _ id action phase; do
+        case "$event:$action:$phase" in
+            pointer_action:resize_*:begin)
+                clear_marks
+                active=$id
+                mark ;;
+            pointer_action:resize_*:end) clear_marks ;;
+            node_remove:*) if [[ $id == "${active:-}" ]]; then clear_marks; fi ;;
+        esac
+    done < <(bspc subscribe pointer_action node_remove 8>&-)
+    exit 0
+fi
+case ${1:-} in
+    h) set -- right left -30 0 ;;
+    j) set -- bottom top 0 30 ;;
+    k) set -- bottom top 0 -30 ;;
+    l) set -- right left 30 0 ;;
+    *) exit 2 ;;
+esac
+lock manual-resize
+mark
+bspc node -z "$1" "$3" "$4" || bspc node -z "$2" "$3" "$4"

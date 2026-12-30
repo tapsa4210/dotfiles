@@ -4,6 +4,14 @@
 # --- Wallpaper (also used for the lock screen) ---
 wallpaper="$HOME/.config/wallpapers/baltic-light.png"
 
+login_wallpaper="$HOME/.config/wallpapers/void-linux.png"
+
+# Keep desktop choices outside the checkout. Read paths as data only.
+kaamos_state="${XDG_STATE_HOME:-$HOME/.local/state}/kaamos/wallpapers"
+if [ -r "$kaamos_state" ] && IFS= read -r chosen < "$kaamos_state" && [ -f "$chosen" ]; then
+    wallpaper=$chosen
+fi
+
 # --- Space between windows, in pixels ---
 gap=10
 

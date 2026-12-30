@@ -1,0 +1,9 @@
+#!/bin/bash
+# Native drun keeps desktop actions, history and application launching intact.
+set -eu
+data="${XDG_CACHE_HOME:-$HOME/.cache}/kaamos/launcher"
+if [[ -f $data/icons/Kaamos/index.theme ]]; then
+    export XDG_DATA_DIRS="$data:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+    exec rofi -show drun -show-icons -icon-theme Kaamos
+fi
+exec rofi -show drun -no-show-icons -drun-display-format '  {name}'

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 # Title of the focused window, with polybar's %{...} codes disarmed.
 # Web pages choose their own titles, so they must never reach the bar as is.
 [ -n "$DISPLAY" ] || exit 0
@@ -31,8 +31,12 @@ while read -r line <&3; do
       esac
       ;;
   esac
+  title=
   if [ -n "$id" ]; then
-    xdotool getwindowname "$id" 2>/dev/null | tr '\n' ' ' | sed 's/%{/% {/g'
+    title=$(xdotool getwindowname "$id" 2>/dev/null) || title=
+    title=${title//$'\n'/ }
+    title=${title//$'\r'/ }
+    title=${title//'%{'/'% {'}
   fi
-  echo
+  printf '%s\n' "$title"
 done

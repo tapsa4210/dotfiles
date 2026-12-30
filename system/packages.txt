@@ -17,7 +17,6 @@ feh
 firefox
 flatpak
 fzf
-gamemode
 git
 git-filter-repo
 github-cli
@@ -32,7 +31,6 @@ jq
 kdeconnect
 lazygit
 less
-lib32-gamemode
 lib32-vulkan-intel
 libatomic
 libnotify

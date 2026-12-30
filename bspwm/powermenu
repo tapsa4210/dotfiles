@@ -1,9 +1,14 @@
 #!/bin/sh
 # "powermenu Logout" skips the menu but still asks for confirmation
-choice=${1:-$(printf '%s\n' Lock Suspend Logout Reboot Shutdown | rofi -dmenu -i -p Power)}
+choice=${1:-}
+if [ -z "$choice" ]; then
+  choice=$(printf '%s\n' '  Lock' '  Suspend' '  Logout' '  Reboot' '  Shutdown' |
+    rofi -dmenu -no-custom -i -p Power -theme-str 'window { width: 300px; }') || exit 0
+  choice=${choice##* }
+fi
 
 confirm() {
-  [ "$(printf '%s\n' Yes No | rofi -dmenu -i -l 2 -p "$choice?")" = Yes ]
+  [ "$(printf '%s\n' No Yes | rofi -dmenu -no-custom -i -l 2 -p "$choice?")" = Yes ]
 }
 
 # systemd has these in systemctl; elogind (Void) has them in loginctl

@@ -1,0 +1,26 @@
+#!/bin/bash
+# Build a private grayscale icon theme, used only by the launcher.
+set -eu
+dir="${XDG_CACHE_HOME:-$HOME/.cache}/kaamos/launcher/icons/Kaamos"
+mkdir -p "$dir/apps"
+shopt -s nullglob
+for icon in /usr/share/icons/hicolor/{48x48,64x64,32x32,128x128,256x256,24x24,22x22,16x16}/apps/*.png /usr/share/pixmaps/*.png /usr/share/icons/hicolor/scalable/apps/*.svg; do
+    name=${icon##*/}
+    dest="$dir/apps/${name%.*}.png"
+    [[ -s $dest && $dest -nt $icon ]] && continue
+    magick -background none "$icon" -thumbnail 40x40 -colorspace Gray "$dest" 2>/dev/null || rm -f "$dest"
+done
+cat > "$dir/index.theme" <<'END'
+[Icon Theme]
+Name=Kaamos
+Comment=Monochrome launcher icons
+Directories=apps
+Inherits=hicolor
+
+[apps]
+Size=40
+Type=Scalable
+MinSize=12
+MaxSize=64
+Context=Applications
+END

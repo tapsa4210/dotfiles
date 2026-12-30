@@ -1,0 +1,124 @@
+#!/bin/bash
+# Offline integration tests. No real sudo, package operations or remote Git.
+set -eu
+(( EUID )) || { echo 'Run tests as a regular user' >&2; exit 1; }
+unset CDPATH
+cd "$(dirname "$0")/.."
+update=$PWD/scripts/update
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+export HOME="$tmp/test home" LOG="$tmp/log" REAL_MV
+REAL_MV=$(command -v mv)
+mkdir "$HOME" "$tmp/bin"
+export PATH="$tmp/bin:$PATH" GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+export GIT_CONFIG_GLOBAL="$tmp/gitconfig"
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+git init -q "$tmp/source"
+git -C "$tmp/source" -c user.name=test -c user.email=test@example.org commit -qm init --allow-empty
+for tag in v1.2.0 v1.10.0 v2.0.0-beta; do git -C "$tmp/source" tag "$tag"; done
+git config --global "url.file://$tmp/source.insteadOf" https://github.com/Vencord/Vesktop
+cat >"$tmp/bin/sudo" <<'STUB'
+#!/bin/bash
+echo "$*" >>"$LOG"
+[[ $* == 'xbps-install -Su' && ${FAULT:-} != system ]]
+STUB
+cat >"$tmp/bin/pnpm" <<'STUB'
+#!/bin/bash
+echo "$*" >>"$LOG"
+if [[ $1 == install ]]; then
+  [[ $2 == --frozen-lockfile && ${FAULT:-} != install ]]
+  exit $?
+fi
+[[ $1 == package:dir ]] || exit 2
+mkdir -p build dist/linux-unpacked
+echo svg >build/icon.svg
+[[ ${FAULT:-} == incomplete ]] && exit 0
+echo binary >dist/linux-unpacked/vesktop
+chmod +x dist/linux-unpacked/vesktop
+STUB
+cat >"$tmp/bin/mv" <<'STUB'
+#!/bin/bash
+case ${FAULT:-} in
+  exchange) exit 1 ;;
+  interrupt) kill -TERM "$PPID"; exit 1 ;;
+esac
+exec "$REAL_MV" "$@"
+STUB
+chmod +x "$tmp/bin/"*
+[[ $(command -v sudo) == "$tmp/bin/sudo" && $(command -v pnpm) == "$tmp/bin/pnpm" ]]
+count=0
+check() {
+  local expected=$1 status=0
+  shift
+  : >"$LOG"
+  "$update" "$@" >"$tmp/output" 2>&1 || status=$?
+  if (( status != expected )); then
+    cat "$tmp/output" >&2
+    echo "expected $expected, got $status" >&2
+    exit 1
+  fi
+  count=$((count+1))
+}
+only=(--skip-system --skip-spotify)
+app=$HOME/.local/opt/vesktop
+check 0 --help
+check 2 --bad
+check 2 --skip-vesktop "${only[@]}"
+check 0 --dry-run
+[[ ! -s $LOG && ! -e $HOME/.local ]]
+exec 8<"$HOME"
+flock -n 8
+check 75
+[[ ! -s $LOG ]]
+exec 8<&-
+FAULT=system check 1
+[[ -x $app/vesktop && $(<"$app/.version") == v1.10.0 ]]
+grep -qx 'xbps-install -Su' "$LOG"
+check 0 "${only[@]}"
+[[ ! -s $LOG ]]
+echo old >"$app/.version"
+for fault in install incomplete exchange interrupt; do
+  expected=1
+  if [[ $fault == interrupt ]]; then expected=143; fi
+  FAULT=$fault check "$expected" "${only[@]}"
+  [[ $(<"$app/.version") == old ]]
+  ! compgen -G "$HOME/.local/opt/.vesktop-build.*" >/dev/null || exit 1
+  if [[ $fault == install ]]; then [[ $(<"$LOG") == 'install --frozen-lockfile' ]]; fi
+done
+check 0 "${only[@]}"
+[[ $(<"$app/.version") == v1.10.0 ]]
+check 0 --rollback-vesktop
+[[ $(<"$app/.version") == old ]]
+check 0 --rollback-vesktop
+[[ $(<"$app/.version") == v1.10.0 ]]
+git -C "$tmp/source" tag -d v1.10.0 v1.2.0 >/dev/null
+check 1 "${only[@]}"
+[[ ! -s $LOG && $(<"$app/.version") == v1.10.0 ]]
+git -C "$tmp/source" tag v1.10.0
+mv "$tmp/source" "$tmp/offline"
+check 1 "${only[@]}"
+[[ -x $app/vesktop && ! -s $LOG ]]
+mv "$tmp/offline" "$tmp/source"
+mv "$app" "$app.old"
+check 0 "${only[@]}"
+[[ -x $app/vesktop && ! -e $app.old ]]
+mkdir "$app.old"
+check 1 "${only[@]}"
+[[ -d $app.old && -x $app/vesktop ]]
+rmdir "$app.old"
+mv "$app" "$tmp/original"
+ln -s "$tmp/original" "$app"
+check 1 "${only[@]}"
+[[ -L $app && -x $tmp/original/vesktop ]]
+git clone -q "$tmp/source" "$HOME/void-packages"
+cat >"$HOME/void-packages/xbps-src" <<'STUB'
+#!/bin/bash
+echo "$*" >>"$LOG"
+[[ ${FAULT:-} != bootstrap ]]
+STUB
+chmod +x "$HOME/void-packages/xbps-src"
+FAULT=bootstrap check 1 --skip-vesktop
+[[ $(<"$LOG") == $'bootstrap-update\nxbps-install -Su' ]]
+check 0 --skip-vesktop
+[[ $(<"$LOG") == $'bootstrap-update\npkg spotify\nxbps-install -Su' ]]
+echo "PASS: $count cases"

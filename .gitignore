@@ -42,3 +42,9 @@
 !theme/**
 !wallpapers/
 !wallpapers/**
+
+!tests/
+!tests/**
+!docs/
+!docs/**
+!install-tools.py

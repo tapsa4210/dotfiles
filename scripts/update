@@ -1,32 +1,182 @@
 #!/bin/bash
-# Void: rebuild Spotify when the local packaging tree exists, then update XBPS.
+# Void Linux. Each stage reports its own failure and the caller gets a summary status.
 set -u
-cache=${XDG_CACHE_HOME:-"$HOME/.cache"}
-mkdir -p "$cache" || exit 1
-exec 9>"$cache/dotfiles-update.lock" || exit 1
+error() { printf 'update: %s\n' "$*" >&2; }
+fail() { error "$@"; exit 1; }
+
+spotify=1 system=1 vesktop=1 preview=0 rollback=0
+for arg in "$@"; do
+  case $arg in
+    --rollback-vesktop) rollback=1 ;;
+    --skip-spotify) spotify=0 ;;
+    --skip-system) system=0 ;;
+    --skip-vesktop) vesktop=0 ;;
+    --dry-run) preview=1 ;;
+    -h|--help)
+      printf '%s\n' 'Usage: update [--dry-run] [--skip-spotify] [--skip-system] [--skip-vesktop]' \
+        '       update --rollback-vesktop' 'Preview or run the selected stages in order. Only XBPS uses sudo.'
+      exit 0 ;;
+    *) error "unexpected argument '$arg' (try --help)"; exit 2 ;;
+  esac
+done
+if (( rollback && $# != 1 )); then error 'use --rollback-vesktop alone'; exit 2; fi
+(( spotify || system || vesktop )) || { error 'no stages selected'; exit 2; }
+if (( preview )); then
+  (( spotify )) && echo 'Spotify: fast-forward ~/void-packages, bootstrap and build spotify'
+  (( system )) && echo 'Void: sudo xbps-install -Su'
+  (( vesktop )) && echo 'Vesktop: recover if needed, check tags and build into ~/.local/opt/vesktop if outdated'
+  exit 0
+fi
+
+(( EUID )) || fail 'run as your regular user'
+[[ ${HOME:-} == /* && $HOME != / && -O $HOME ]] || fail 'expected an absolute, user-owned HOME'
+unset CDPATH
+cd -P -- "$HOME" || fail 'cannot enter HOME'
+# Lock the home directory inode. No lock file or dependency on XDG_RUNTIME_DIR.
+exec 9<. || fail 'cannot open HOME for locking'
 flock -n -E 75 9 || {
-  rc=$?
-  if (( rc == 75 )); then echo 'An update is already running.' >&2; fi
-  exit "$rc"
+  status=$?
+  if (( status == 75 )); then error 'another update or home directory lock is active'
+  else error 'cannot lock HOME (check flock)'; fi
+  exit "$status"
 }
 
 spotify_up() (
-  cd "$HOME/void-packages" &&
-    git pull --ff-only &&
+  if [[ ! -e void-packages && ! -L void-packages ]]; then
+    echo 'Spotify: optional checkout absent, skipping'
+    exit 0
+  fi
+  cd -- void-packages || exit 1
+  [[ -e .git && -f xbps-src && -x xbps-src ]] || fail 'check ~/void-packages and executable xbps-src'
+  git pull --ff-only &&
     ./xbps-src bootstrap-update &&
     ./xbps-src pkg spotify
 )
 
-status=0
-if [[ ! -d $HOME/void-packages ]]; then
-  echo 'Skipping Spotify (no ~/void-packages checkout).'
-elif ! spotify_up; then
-  echo 'Spotify build failed. Continuing with the system update.' >&2
-  status=1
+system_up() { sudo xbps-install -Su; }
+
+valid_app() {
+  [[ -d $1 && ! -L $1 && -f $1/vesktop && -s $1/vesktop &&
+     -x $1/vesktop && ! -L $1/vesktop ]]
+}
+
+if (( rollback )); then
+  target=$HOME/.local/opt/vesktop
+  valid_app "$target" && valid_app "$target.previous" && [[ -f $target.previous/.kaamos-backup ]] || fail 'missing valid current or previous Vesktop'
+  mv -T --exchange --no-copy -- "$target" "$target.previous" || fail 'rollback failed'
+  rm -f -- "$target.previous/.kaamos-backup" && printf "%s\n" kaamos >"$target.previous/.kaamos-backup" || fail "exchange complete but marker failed"
+  echo 'Exchanged current and previous Vesktop. Relaunch the app.'
+  exit 0
 fi
 
-sudo xbps-install -Su || {
-  status=$?
-  echo 'System update failed.' >&2
+vesktop_up() (
+  repo=https://github.com/Vencord/Vesktop
+  mkdir -p -- .local/opt && cd -P -- .local/opt || exit 1
+  app=$PWD/vesktop
+  old=$app.old
+  if [[ -e $old || -L $old ]]; then
+    [[ ! -e $app && ! -L $app ]] && valid_app "$old" ||
+      fail "inspect $old and $app before retrying; leaving both untouched"
+    mv -T -- "$old" "$app" || fail "cannot recover $old"
+    echo 'Vesktop: restored previous installation'
+  fi
+  if [[ -e $app || -L $app ]]; then
+    valid_app "$app" || fail "unrecognized installation at $app; inspect manually"
+  fi
+
+  # Consume the complete response so a transport error cannot look like success.
+  refs=$(git ls-remote --tags --refs --sort=-version:refname "$repo" 'v*') ||
+    fail 'cannot query Vesktop tags'
+  tag=
+  while read -r oid ref; do
+    if [[ $ref =~ ^refs/tags/(v[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+      tag=${BASH_REMATCH[1]}
+      break
+    fi
+  done <<<"$refs"
+  [[ -n $tag ]] || fail 'no stable Vesktop vX.Y.Z tag found'
+  if [[ -f $app/.version && ! -L $app/.version && -s $app/icon.svg ]] &&
+     [[ $(<"$app/.version") == "$tag" ]]; then
+    echo "Vesktop $tag is current"
+    exit 0
+  fi
+
+  if [[ -f $app/.version ]]; then
+    current=$(<"$app/.version")
+    if [[ $current =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] &&
+       [[ $(printf '%s\n' "$current" "$tag" | LC_ALL=C sort -V | tail -1) != "$tag" ]]; then
+      fail "refusing downgrade from $current to $tag"
+    fi
+  fi
+  # The build and destination share a filesystem. After exchange the old
+  # installation occupies the build output path and is cleaned with the source.
+  work=$(mktemp -d -- "$PWD/.vesktop-build.XXXXXXXX") || exit 1
+  cleanup() {
+    result=$?
+    trap - EXIT
+    rm -rf --one-file-system -- "$work" || fail "cleanup incomplete at $work"
+    exit "$result"
+  }
+  trap cleanup EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap 'exit 129' HUP
+
+  echo "Building Vesktop $tag"
+  git clone -q --depth 1 --branch "$tag" "$repo" "$work/src" || exit 1
+  actual=$(git -C "$work/src" rev-parse "refs/tags/$tag") &&
+    [[ $actual == "$oid" ]] &&
+    head=$(git -C "$work/src" rev-parse HEAD) &&
+    commit=$(git -C "$work/src" rev-parse "refs/tags/$tag^{commit}") &&
+    [[ $head == "$commit" ]] ||
+    fail "checkout does not match advertised tag $tag"
+  (
+    cd -- "$work/src" &&
+      pnpm install --frozen-lockfile &&
+      pnpm package:dir
+  ) || fail "Vesktop $tag build failed"
+  new=$work/src/dist/linux-unpacked
+  icon=$work/src/build/icon.svg
+  valid_app "$new" && [[ -s $icon && -f $icon && ! -L $work/src/dist ]] ||
+    fail 'missing Vesktop executable or icon; check upstream layout'
+  cp -T --remove-destination -- "$icon" "$new/icon.svg" &&
+    rm -f -- "$new/.version" &&
+    printf '%s\n' "$tag" >"$new/.version" || fail 'cannot prepare Vesktop metadata'
+
+  if [[ -e $app || -L $app ]]; then
+    valid_app "$app" || fail "destination changed: $app"
+    previous=$app.previous
+    if [[ -e $previous || -L $previous ]]; then
+      valid_app "$previous" && [[ -f $previous/.kaamos-backup ]] ||
+        fail 'unrecognized vesktop.previous directory'
+    fi
+    cp -a --reflink=auto -- "$app" "$work/saved" || fail 'backup failed'
+    printf '%s\n' kaamos >"$work/.marker" &&
+      mv -T -- "$work/.marker" "$work/saved/.kaamos-backup" || fail 'backup marker failed'
+    if [[ -e $previous ]]; then
+      mv -T --exchange --no-copy -- "$work/saved" "$previous" || fail 'backup rotation failed'
+    else
+      mv -T -- "$work/saved" "$previous" || fail 'backup installation failed'
+    fi
+    mv -T --exchange --no-copy -- "$new" "$app" ||
+      fail 'Vesktop exchange failed; check GNU mv --exchange and filesystem support'
+  else
+    mv -T -- "$new" "$app" || fail 'cannot install Vesktop'
+  fi
+  echo "Installed Vesktop $tag"
+)
+
+failed=0
+stage() {
+  echo "==> $1"
+  "$2" || {
+    code=$?
+    error "$1 failed (exit $code)"
+    (( code < 128 )) || exit "$code"
+    failed=1
+  }
 }
-exit "$status"
+(( spotify )) && stage Spotify spotify_up
+(( system )) && stage XBPS system_up
+(( vesktop )) && stage Vesktop vesktop_up
+exit "$failed"

@@ -1,0 +1,23 @@
+#!/bin/bash
+set -eu
+case ${1:-} in
+  --help|-h) echo 'cleanup [--apply]   Preview or remove obsolete XBPS packages from cache and prune pnpm store'; exit ;;
+  ""|--apply) ;;
+  *) exit 2 ;;
+esac
+(( EUID && $# <= 1 )) || exit 2
+cd -- "$HOME"
+exec 9<.
+flock -n -E 75 9 || { echo 'Maintenance lock unavailable' >&2; exit 75; }
+echo 'Orphans (report only)'
+xbps-query -O
+echo 'XBPS cache and personal cache sizes'
+du -sh /var/cache/xbps "${XDG_CACHE_HOME:-$HOME/.cache}" || :
+if [[ ${1:-} != --apply ]]; then
+  echo 'Preview only. XBPS may print Removed during this simulation.'
+  xbps-remove -nO
+  echo 'cleanup --apply also prunes unreferenced pnpm store packages if pnpm is available.'
+  exit
+fi
+sudo xbps-remove -O
+if command -v pnpm >/dev/null; then pnpm store prune; fi

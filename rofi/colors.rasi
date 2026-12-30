@@ -2,7 +2,7 @@
 * {
     bg: #111111;
     bg-alt: #22222299;
-    bg-window: #111111b3;
+    bg-window: #111111cc;
     fg: #e0e0e0;
     accent: #d0d0d0;
     muted: #999999;

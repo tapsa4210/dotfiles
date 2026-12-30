@@ -62,6 +62,7 @@ sh -c 'bspc subscribe desktop_focus |
 [ "$1" = 0 ] && pkill -u "$uid" -f '^/bin/sh .*/bspwm/battery-warn$'
 start sxhkd
 start picom
+"$config/resize" watch 9>&- &
 start dunst
 pgrep -u "$uid" -f '^/bin/sh .*/bspwm/battery-warn$' >/dev/null || { "$config/battery-warn" 9>&- & }
 

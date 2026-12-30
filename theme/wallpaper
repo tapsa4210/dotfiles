@@ -1,0 +1,70 @@
+#!/bin/bash
+# Change the desktop and i3lock together without restarting bspwm.
+set -eu
+cd "$HOME/.config"
+fail() {
+    echo "$*" >&2
+    notify-send Kaamos "$*" 2>/dev/null || :
+    exit 1
+}
+shopt -s nullglob
+files=()
+for f in "$PWD"/wallpapers/*.png; do
+    [[ -f $f && $f != *[[:cntrl:]]* ]] && files+=("$f")
+done
+(( ${#files[@]} )) || fail "No PNG wallpapers found"
+case ${1:-pick} in
+    pick)
+        if ! index=$(
+            for f in "${files[@]}"; do
+                name=${f##*/}
+                name=${name%.png}
+                printf '%s\0icon\x1f%s\n' "${name//-/ }" "$f"
+            done | rofi -dmenu -i -no-custom -show-icons -format i -p Wallpaper \
+                -theme-str 'window { width: 690px; } listview { columns: 3; lines: 3; fixed-height: true; layout: vertical; spacing: 6px; } element { orientation: vertical; padding: 7px; spacing: 5px; } element-icon { size: 112px; horizontal-align: 0.5; } element-text { horizontal-align: 0.5; }'
+        ); then exit 0; fi
+        [[ $index =~ ^[0-9]+$ ]] && (( index < ${#files[@]} )) || exit 1
+        next=${files[index]} ;;
+    previous|random|reset) ;;
+    *) fail "Use pick, random, previous or reset" ;;
+esac
+exec 9<theme
+flock -w 5 9 || fail "Theme is busy"
+# shellcheck source=theme/settings
+. theme/settings
+case ${1:-pick} in
+    previous)
+        [[ -r $kaamos_state ]] || fail "No previous wallpaper"
+        next=$(sed -n '2p' "$kaamos_state")
+        [[ -f $next ]] || fail "Previous wallpaper unavailable" ;;
+    random)
+        pool=()
+        for f in "${files[@]}"; do
+            if [[ $f != "$wallpaper" ]]; then pool+=("$f"); fi
+        done
+        (( ${#pool[@]} )) || fail "No other wallpaper"
+        next=${pool[RANDOM % ${#pool[@]}]} ;;
+    reset) next="$PWD/wallpapers/baltic-light.png" ;;
+esac
+lock="$HOME/Kuvat/Tausta/lock.png"
+mkdir -p "${lock%/*}" "${kaamos_state%/*}"
+[[ ! -d $lock && ! -d $kaamos_state ]] || fail "Invalid wallpaper destination"
+image=$(mktemp "$lock.XXXXXXXX")
+state=
+trap 'rm -f -- "$image" "$state"' EXIT
+trap 'exit 1' HUP INT TERM
+state=$(mktemp "$kaamos_state.XXXXXXXX")
+size=$(xdotool getdisplaygeometry) || fail "Cannot read screen size"
+magick "$next" -resize "${size/ /x}^" -gravity center -extent "${size/ /x}" "png:$image" || fail "Cannot render $next"
+[[ -s $image ]] || fail "Empty lock image"
+if [[ $wallpaper == "$next" && -r $kaamos_state ]]; then
+    cp "$kaamos_state" "$state"
+else
+    printf '%s\n%s\n' "$next" "$wallpaper" > "$state"
+fi
+feh --no-fehbg --bg-fill "$next" || fail "Cannot set wallpaper"
+if ! mv -fT "$image" "$lock"; then
+    feh --no-fehbg --bg-fill "$wallpaper" || :
+    fail "Cannot install the new lock image"
+fi
+mv -fT "$state" "$kaamos_state" || fail "Cannot save wallpaper selection"

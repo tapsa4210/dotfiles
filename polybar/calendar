@@ -1,0 +1,20 @@
+#!/bin/bash
+# Keep English labels local to the calendar. Honour the user's timezone.
+set -eu
+read -r month today label <<< "$(LC_ALL=C date '+%Y-%m %d %B %Y')"
+first=$(LC_ALL=C date -d "$month-01" +%u)
+last=$(LC_ALL=C date -d "$month-01 +1 month -1 day" +%d)
+calendar() {
+    printf '<b>%s</b>\n\n' "$label"
+    printf ' %s' Mon Tue Wed Thu Fri Sat Sun
+    printf '\n%*s' "$((4*(first-1)))" ''
+    for ((i=1; i<=10#$last; i++)); do
+        if ((i==10#$today)); then
+            printf '  <span background="#d0d0d0" foreground="#111111"><b>%2d</b></span>' "$i"
+        else
+            printf '  %2d' "$i"
+        fi
+        if (((first+i-1)%7==0)); then printf '\n'; fi
+    done
+}
+rofi -theme-str 'window { location: northeast; anchor: northeast; x-offset: -10px; y-offset: 38px; width: 35ch; }' -markup -e "$(calendar)"
