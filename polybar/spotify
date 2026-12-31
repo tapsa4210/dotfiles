@@ -1,15 +1,90 @@
-#!/bin/sh
-# shellcheck source=../theme/settings
-. "$HOME/.config/theme/settings"
-playerctl -p spotify --follow metadata --format '{{status}}|{{trunc(artist,20)}} - {{trunc(title,30)}}' 2>/dev/null |
-while IFS= read -r line; do
-  song=${line#*|}
-  case ${line%%|*} in
-    Playing) ;;
-    Paused) song="$song (paused)" ;;
-    *) echo; continue ;;
-  esac
-  # A track name containing %{...} would be run as polybar markup
-  song=$(printf '%s\n' "$song" | sed 's/%{/% {/g')
-  printf '%%{F%s}\357\206\274%%{F-} %s\n' "$bright" "$song"
+#!/bin/bash
+# Spotify for Polybar. Playback and track data come only from playerctl.
+export LC_ALL=C.UTF-8
+command -v playerctl >/dev/null || { echo 'playerctl is missing' >&2; exit 1; }
+
+# Prefer our session. Only try a local session inherited by this user's
+# Spotify on the same display, and verify it actually exposes Spotify.
+select_bus() {
+  local pid item address display
+  reason='No Spotify process found for this user.'
+  if state=$(playerctl -p spotify status 2>/dev/null); then
+    source_name='current session'
+    return 0
+  fi
+  while read -r pid; do
+    reason='Spotify process found, but no matching X11 session was accessible.'
+    address= display=
+    [[ -r /proc/$pid/environ ]] || continue
+    while IFS= read -r -d '' item; do
+      case $item in
+        DBUS_SESSION_BUS_ADDRESS=*) address=${item#*=} ;;
+        DISPLAY=*) display=${item#*=} ;;
+      esac
+    done <"/proc/$pid/environ"
+    [[ -n $display && $display == "${DISPLAY:-}" ]] || continue
+    if [[ -z $address ]]; then
+      reason='Spotify has no explicit session bus address.'
+      continue
+    fi
+    if [[ $address == "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+      reason='Same session, but Spotify is not responding to playerctl.'
+      break
+    fi
+    reason='Different sessions, but neither gives playerctl access to Spotify.'
+    [[ $address =~ ^unix:(path|abstract)=[^\;]+$ ]] || continue
+    if state=$(DBUS_SESSION_BUS_ADDRESS="$address" playerctl -p spotify status 2>/dev/null); then
+      export DBUS_SESSION_BUS_ADDRESS="$address"
+      source_name='Spotify session (different from this shell)'
+      return 0
+    fi
+    break
+  done < <(pgrep -u "$UID" -x spotify)
+  return 1
+}
+
+case ${1:-} in
+  --check)
+    if select_bus; then
+      printf 'Spotify via %s: %s\n' "$source_name" "$state"
+      exit 0
+    fi
+    echo "$reason"
+    exit 1 ;;
+  --toggle)
+    select_bus || exit 1
+    exec playerctl -p spotify play-pause ;;
+  '') ;;
+  *) exit 2 ;;
+esac
+
+# A blank line clears the custom/script module. Follow player events even
+# if Spotify has not opened yet. Recheck the bus on watcher restart.
+original_bus=${DBUS_SESSION_BUS_ADDRESS-}
+while :; do
+  printf '\n'
+  if [[ -n $original_bus ]]; then
+    export DBUS_SESSION_BUS_ADDRESS="$original_bus"
+  else
+    unset DBUS_SESSION_BUS_ADDRESS
+  fi
+  select_bus || :
+  playerctl -p spotify --follow metadata --format '{{status}}|{{artist}}|{{title}}' |
+  while IFS='|' read -r status artist title; do
+    case $status in
+      Playing|Paused)
+        song=${artist:0:20}
+        if [[ -n $title ]]; then song="${song:+$song - }${title:0:30}"; fi
+        song=${song:-Spotify}
+        if [[ $status == Paused ]]; then song+=' (paused)'; fi ;;
+      Stopped) song=Spotify ;;
+      *) printf '\n'; continue ;;
+    esac
+    # Prevent a song name from injecting Polybar markup.
+    song=${song//$'\r'/ }
+    song=${song//'%{'/'% {'}
+    printf '%%{F#ffffff}%%{F-} %s\n' "$song"
+  done
+  printf '\n'
+  sleep 3
 done

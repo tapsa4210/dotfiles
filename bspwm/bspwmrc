@@ -31,11 +31,18 @@ bspc config external_rules_command "$config/float-rule"
 bspc rule -r scratchpad
 bspc rule -a scratchpad state=floating sticky=on center=on rectangle=1200x700+0+0
 
-# --- Audio (must be up before the bar) ---
-# PipeWire may be shared with another login. Reuse an existing daemon.
-[ -d /run/systemd/system ] || start pipewire
-n=0
-until [ -S "$XDG_RUNTIME_DIR/pulse/native" ] || [ "$n" -ge 25 ]; do sleep 0.2; n=$((n + 1)); done
+# On Void, processes can outlive their runtime directory. Check this
+# session's sockets before trusting a user-wide process name.
+runtime=${XDG_RUNTIME_DIR:-}
+if [ ! -d /run/systemd/system ]; then
+  if [ -n "$runtime" ] && [ -d "$runtime" ] &&
+     [ ! -S "$runtime/pipewire-0" ] && [ ! -S "$runtime/pulse/native" ]; then
+    # PipeWire takes its own socket lock. Never kill another login's audio.
+    pipewire 9>&- &
+  elif [ -z "$runtime" ]; then
+    start pipewire
+  fi
+fi
 
 # --- Bar (restarted on every reload) ---
 for pid in $(bar_pids 'polybar|playerctl|bspc'); do
@@ -51,12 +58,6 @@ while [ -n "$(bar_pids polybar)" ]; do
   fi
   sleep 0.2
 done
-KAAMOS_BAR_SESSION=$bar_session polybar main 9>&- &
-bar_pid=$!
-# Refresh the TILE/FLOAT label when the focused desktop changes
-KAAMOS_BAR_SESSION=$bar_session sh -c 'bspc subscribe desktop_focus |
-  while read -r _; do polybar-msg -p "$1" action tiling hook 0; done' \
-  sh "$bar_pid" >/dev/null 2>&1 9>&- &
 
 # --- Background programs ---
 start sxhkd
@@ -68,3 +69,18 @@ start dunst
 # --- Idle lock ---
 xset s 600 600
 start xss-lock --transfer-sleep-lock -- i3lock --nofork -c "${bg#'#'}" -i "$pictures/lock.png"
+
+# Only Polybar needs to wait for the PulseAudio interface.
+if [ -n "$runtime" ]; then
+  n=0
+  until [ -S "$runtime/pulse/native" ] || [ "$n" -ge 25 ]; do
+    sleep 0.2
+    n=$((n + 1))
+  done
+fi
+KAAMOS_BAR_SESSION=$bar_session polybar main 9>&- &
+bar_pid=$!
+# Refresh the TILE/FLOAT label when the focused desktop changes
+KAAMOS_BAR_SESSION=$bar_session sh -c 'bspc subscribe desktop_focus |
+  while read -r _; do polybar-msg -p "$1" action tiling hook 0; done' \
+  sh "$bar_pid" >/dev/null 2>&1 9>&- &
