@@ -56,7 +56,16 @@ sed -e "s|Path('/var/service')|Path('$tmp/svc')|" \
 python3 "$tmp/snapshot" >"$tmp/summary"
 ! grep starship "$tmp/summary" || exit 1
 mkdir "$tmp/check"
-(cd "$tmp/check"; unzip -q "$tmp"/Kaamos-backups/*.zip; sha256sum --strict -c SHA256SUMS >/dev/null)
+(
+  cd "$tmp/check"
+  unzip -q "$tmp"/Kaamos-backups/*.zip
+  # The literal backslash in a\b needs GNU's escaped checksum format.
+  # Ubuntu also ships the GNU verifier under a prefixed name.
+  verifier=sha256sum
+  if command -v gnusha256sum >/dev/null; then verifier=gnusha256sum; fi
+  "$verifier" --strict -c SHA256SUMS >/dev/null
+  cmp 'home/.config/scripts/a\b' "$tmp/.config/scripts/a\b"
+)
 cmp "$XDG_STATE_HOME/kaamos/wallpapers" "$tmp/check/home/.local/state/kaamos/wallpapers"
 grep -q 'Unsupported control character.*two' "$tmp/check/notes.txt"
 rm "$tmp/.config/scripts/"$'two\nlines' "$tmp/.config/scripts/"'a\b'
