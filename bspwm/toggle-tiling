@@ -3,13 +3,15 @@
 # shellcheck source=lib.sh
 . "${0%/*}/lib.sh"
 lock layout
-desktop=$(focused_desktop) || exit
+desktop_id=$(bspc query -D -d focused) || exit
+[ -n "$desktop_id" ] || exit 1
+desktop=$(bspc query -D -d "$desktop_id" --names) || exit
 [ -n "$desktop" ] || exit 1
 flag=$(float_flag "$desktop")
 save="$run_dir/bspwm-positions-$desktop"
 
 # Read the whole desktop once. Pin changes to that desktop even if focus moves.
-tree=$(bspc query -T -d "$desktop") || exit
+tree=$(bspc query -T -d "$desktop_id") || exit
 clients=$(printf '%s\n' "$tree" | jq -rs '
   if length != 1 or (.[0] | type) != "object" or (.[0] | has("root") | not)
     then error("Invalid bspwm desktop snapshot") else .[0].root end
@@ -47,10 +49,14 @@ if [ "$target" = tiled ]; then
   mv "$save.tmp" "$save" || exit
 elif [ -f "$save" ]; then
   while read -r w x y width height; do
-    bspc query -N -d "$desktop" -n "$w.floating" >/dev/null || continue
+    # A specific -n selector overrides an earlier -d. Ask where the window is.
+    owner=$(bspc query -D -n "$w.floating") || continue
+    [ "$owner" = "$desktop_id" ] || continue
     xdotool windowsize "$w" "$width" "$height" windowmove "$w" "$x" "$y" || status=1
   done <"$save"
 fi
 # A missing or restarting bar does not invalidate a successful layout change.
-polybar-msg action tiling hook 0 >/dev/null 2>&1 || :
+for pid in $(bar_pids polybar); do
+  polybar-msg -p "$pid" action tiling hook 0 >/dev/null 2>&1 || :
+done
 exit "$status"

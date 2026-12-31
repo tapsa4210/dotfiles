@@ -13,6 +13,17 @@ float_flag() { echo "$run_dir/bspwm-float-$1"; }
 
 focused_desktop() { bspc query -D -d focused --names; }
 
+# The bar's children inherit this identifier. Scope cleanup and IPC to the
+# current X display and bspwm socket, including any surviving subscribers.
+bar_session="${DISPLAY:-}|${BSPWM_SOCKET:-}"
+bar_pids() {
+  pgrep -u "$(id -u)" -x "$1" | while read -r pid; do
+    if grep -Fzxq -- "KAAMOS_BAR_SESSION=$bar_session" "/proc/$pid/environ" 2>/dev/null; then
+      printf '%s\n' "$pid"
+    fi
+  done
+}
+
 # First bspwm window whose class matches the regex in $1
 find_window() {
   xdotool search --class "$1" 2>/dev/null |

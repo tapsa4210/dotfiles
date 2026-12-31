@@ -149,8 +149,6 @@ fi
 changed=
 $live || exit 0
 
-# dunst reads its colours only at start. bspwmrc starts it again.
-pkill -u "$(id -u)" -x dunst || [ "$?" = 1 ]
-n=0
-while pgrep -u "$(id -u)" -x dunst >/dev/null && [ "$n" -lt 25 ]; do sleep 0.2; n=$((n + 1)); done
+# Reload the notification daemon on this session's bus.
+dunstctl reload || echo 'Warning: could not reload Dunst in this session.' >&2
 bspc wm -r

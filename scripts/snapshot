@@ -44,7 +44,9 @@ are captured as regular files, with link targets recorded in links.txt.
    for reference only. Restore void-packages and its local repository separately. Rebuild Vesktop with update --skip-system --skip-spotify.
 3. Compare home/ against your home directory. Merge only the files you want,
    preserving executable bits with unzip and cp -a. Recreate symlinks manually
-   if desired. Verify the wallpaper paths, fonts, shortcuts and audio setup.
+   if desired. The wallpaper history in home/.local/state/kaamos/wallpapers
+   belongs in ${XDG_STATE_HOME:-$HOME/.local/state}/kaamos/wallpapers.
+   Verify the wallpaper paths, fonts, shortcuts and audio setup.
 4. Review system/ file by file. Do not copy wholesale. Check the hardware IDs
    in udev rules and keep the PipeWire and WirePlumber startup order. Compare
    inventory/services.tsv against /var/service. For a missing service review
@@ -58,6 +60,11 @@ are captured as regular files, with link targets recorded in links.txt.
 links=[]
 hashes={}
 def save(p,key,parents=()):
+    # Line-oriented checksums and common unzip tools cannot safely round-trip
+    # control characters in archive names. Make every omission explicit.
+    if any(ord(c) < 32 or ord(c) == 127 for c in key):
+        notes.append(f'Unsupported control character in path: {key!r}')
+        return
     try:
         if p.is_symlink(): links.append(f'{key}\t{os.readlink(p)}')
         real=p.resolve(strict=True)
@@ -85,7 +92,10 @@ def add(key,data):
     hashes[key]=hashlib.sha256(data).hexdigest()
 paths=[(home/x,'home/'+x) for x in ['.zshrc','.local/share/fonts']+
        ['.config/'+s for s in 'bspwm sxhkd polybar picom theme alacritty dunst rofi fastfetch scripts zsh'.split()]]
-for rel in ['.config/fontconfig/fonts.conf','.config/gtk-3.0/settings.ini','.config/gtk-4.0/settings.ini','.local/state/kaamos/wallpapers','.config/starship.toml','.local/opt/vesktop/.version']:
+history = Path(os.environ.get('XDG_STATE_HOME') or home/'.local/state')/'kaamos/wallpapers'
+if history.is_file():
+    paths.append((history, 'home/.local/state/kaamos/wallpapers'))
+for rel in ['.config/fontconfig/fonts.conf','.config/gtk-3.0/settings.ini','.config/gtk-4.0/settings.ini','.local/opt/vesktop/.version']:
     if (home/rel).is_file(): paths.append((home/rel,'home/'+rel))
 for f in (home/'.local/share/applications').glob('*vesktop*.desktop'):
     paths.append((f,'home/'+str(f.relative_to(home))))
@@ -107,7 +117,13 @@ try:
         for p,k in paths: save(p,k)
         add('links.txt','\n'.join(links)+'\n')
         add('notes.txt','\n'.join(notes)+'\n')
-        archive.writestr('SHA256SUMS',''.join(f'{v}  {k}\n' for k,v in hashes.items()))
+        # GNU sha256sum marks escaped filenames with a leading backslash.
+        lines = []
+        for key, digest in hashes.items():
+            prefix = '\\' if '\\' in key else ''
+            escaped = key.replace('\\', '\\\\')
+            lines.append(f'{prefix}{digest}  {escaped}\n')
+        archive.writestr('SHA256SUMS', ''.join(lines))
     with zipfile.ZipFile(tmp) as z:
         if z.testzip() or any(hashlib.sha256(z.read(k)).hexdigest()!=v for k,v in hashes.items()):
             raise ValueError('Archive verification failed')

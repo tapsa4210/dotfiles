@@ -36,7 +36,7 @@ Click the clock for a Monday-first calendar. The bar also tracks minimized windo
 
 **Super + W** opens the gallery. Add **Shift** for a random choice or **Alt** to go back. Drop your own PNGs into `~/.config/wallpapers/`. Choices live under `$XDG_STATE_HOME/kaamos` (normally `~/.local/state/kaamos`), so switching images leaves the checkout clean.
 
-Edit [theme/settings](theme/settings) for colours, gaps and defaults. From the running desktop, use these commands individually.
+Edit [theme/settings](theme/settings) for colours, gaps and `default_wallpaper`. A reset clears the saved override so later edits to the default take effect. From the running desktop, use these commands individually.
 
 ```sh
 ~/.config/theme/apply             # regenerate colours and reload bspwm
@@ -48,7 +48,7 @@ The optional SDDM theme has its own background. See the [installation guide](doc
 
 ## Maintaining Void
 
-Kaamos 1.5 includes four Zsh commands. Start with the previews.
+Kaamos 1.5.1 includes four Zsh commands. Start with the previews.
 
 | Command | What it does |
 | --- | --- |
@@ -65,6 +65,6 @@ Read [maintenance and recovery](docs/maintenance.md) before running a live updat
 - [Polybar](polybar), [Rofi](rofi), [Dunst](dunst) and [Picom](picom) provide the desktop interface.
 - [Alacritty](alacritty), [Zsh](zsh) and [Fastfetch](fastfetch) configure the terminal.
 - [system](system) holds optional machine settings, package references and the Kaamos login entry.
-- [tests](tests) exercises the maintenance scripts offline.
+- [tests](tests) exercises the maintenance and desktop scripts offline.
 
 [MIT](LICENSE) · [Arch desktop preview](screenshot.png)

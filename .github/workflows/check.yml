@@ -1,18 +1,21 @@
 name: check
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   shell:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck -S warning -x -P bspwm $(git grep -lE '^#!/bin/(ba)?sh' -- bspwm polybar scripts theme)
+      - run: shellcheck -S warning -x -P bspwm $(git grep -lE '^#!/bin/(ba)?sh' -- bspwm polybar rofi scripts theme)
       - run: theme/apply && git diff --exit-code
-      - run: sudo apt-get update && sudo apt-get install -y zsh
+      - run: sudo apt-get update && sudo apt-get install -y zsh jq unzip
       - run: zsh -n zsh/zshrc
       - run: tests/toolkit
-      - run: |
-          if mv --help | grep -q -- --exchange; then
-            tests/update
-          else
-            echo "::warning::Updater tests require GNU mv with --exchange"
-          fi
+      - run: tests/desktop
+      - run: tests/update --portable
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: tests/update --require-exchange

@@ -8,6 +8,7 @@ uid=$(id -u)
 start() { pgrep -u "$uid" -x "$1" >/dev/null || { "$@" 9>&- & }; }
 
 # One reload at a time
+# shellcheck source=lib.sh
 . "$config/lib.sh"
 # shellcheck source=../theme/settings
 . "$HOME/.config/theme/settings"
@@ -31,40 +32,38 @@ bspc rule -r scratchpad
 bspc rule -a scratchpad state=floating sticky=on center=on rectangle=1200x700+0+0
 
 # --- Audio (must be up before the bar) ---
-# stop audio left over from a previous login, but not on reload
-if [ "$1" = 0 ] && [ ! -d /run/systemd/system ]; then
-  pkill -u "$uid" -x 'pipewire|wireplumber'
-  n=0
-  while pgrep -u "$uid" -x "pipewire|wireplumber" >/dev/null && [ "$n" -lt 25 ]; do sleep 0.2; n=$((n + 1)); done
-  sleep 1
-fi
+# PipeWire may be shared with another login. Reuse an existing daemon.
 [ -d /run/systemd/system ] || start pipewire
 n=0
 until [ -S "$XDG_RUNTIME_DIR/pulse/native" ] || [ "$n" -ge 25 ]; do sleep 0.2; n=$((n + 1)); done
 
 # --- Bar (restarted on every reload) ---
-pkill -u "$uid" -x polybar
-pkill -u "$uid" -f '^playerctl -p spotify --follow'
-pkill -u "$uid" -f '^bspc subscribe (desktop_focus|node_flag)'
+for pid in $(bar_pids 'polybar|playerctl|bspc'); do
+  kill -TERM "$pid" 2>/dev/null || :
+done
 # Wait at most 5 s, so a hung bar cannot block the rest of this file
 tries=0
-while pgrep -u "$uid" -x polybar >/dev/null; do
+while [ -n "$(bar_pids polybar)" ]; do
   tries=$((tries + 1))
-  [ "$tries" -lt 25 ] || { pkill -KILL -u "$uid" -x polybar; break; }
+  if [ "$tries" -ge 25 ]; then
+    for pid in $(bar_pids polybar); do kill -KILL "$pid" 2>/dev/null || :; done
+    break
+  fi
   sleep 0.2
 done
-polybar main 9>&- &
+KAAMOS_BAR_SESSION=$bar_session polybar main 9>&- &
+bar_pid=$!
 # Refresh the TILE/FLOAT label when the focused desktop changes
-sh -c 'bspc subscribe desktop_focus |
-  while read -r _; do polybar-msg action tiling hook 0; done' >/dev/null 2>&1 9>&- &
+KAAMOS_BAR_SESSION=$bar_session sh -c 'bspc subscribe desktop_focus |
+  while read -r _; do polybar-msg -p "$1" action tiling hook 0; done' \
+  sh "$bar_pid" >/dev/null 2>&1 9>&- &
 
 # --- Background programs ---
-[ "$1" = 0 ] && pkill -u "$uid" -f '^/bin/sh .*/bspwm/battery-warn$'
 start sxhkd
 start picom
 "$config/resize" watch 9>&- &
 start dunst
-pgrep -u "$uid" -f '^/bin/sh .*/bspwm/battery-warn$' >/dev/null || { "$config/battery-warn" 9>&- & }
+"$config/battery-warn" 9>&- &
 
 # --- Idle lock ---
 xset s 600 600

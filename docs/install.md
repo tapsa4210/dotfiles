@@ -34,6 +34,8 @@ Use the systemd user services for PipeWire and WirePlumber. Enable NetworkManage
 
 ## Copy the desktop
 
+**Upgrading from 1.5** — Back up and merge the changes in `bspwm/`, `theme/` and `zsh/zshrc` together. Keep any custom default wallpaper in `default_wallpaper` in `theme/settings`. The copy commands below leave existing files intact. Log out and back in once so the bar and its subscribers start with the new session identifier. See [maintenance](maintenance.md) for the separate Void tools upgrade.
+
 Clone or extract the repository outside your config directory and enter its root. Review the files first. The following Bash block copies only missing files. For an existing desktop, back up your config and merge differences manually. Keep your current terminal open until you verify a new session.
 
 ```bash

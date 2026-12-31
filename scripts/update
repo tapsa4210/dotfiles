@@ -60,11 +60,35 @@ valid_app() {
      -x $1/vesktop && ! -L $1/vesktop ]]
 }
 
+marked_app() {
+  valid_app "$1" && [[ -f $1/.kaamos-backup && ! -L $1/.kaamos-backup ]] &&
+    [[ $(<"$1/.kaamos-backup") == kaamos ]]
+}
+
+# Make the current install eligible for rollback before it changes places.
+# Never replace an unrelated file at the marker path.
+mark_app() {
+  local marker=$1/.kaamos-backup tmp
+  if [[ -e $marker || -L $marker ]]; then
+    marked_app "$1"
+    return
+  fi
+  tmp=$(mktemp -- "$marker.XXXXXXXX") || return 1
+  if ! printf '%s\n' kaamos >"$tmp" || ! ln -T -- "$tmp" "$marker"; then
+    rm -f -- "$tmp"
+    return 1
+  fi
+  rm -f -- "$tmp"
+}
+
+exchange() { mv -T --exchange --no-copy -- "$1" "$2"; }
+directory_id() { stat -c '%d:%i' -- "$1"; }
+
 if (( rollback )); then
   target=$HOME/.local/opt/vesktop
-  valid_app "$target" && valid_app "$target.previous" && [[ -f $target.previous/.kaamos-backup ]] || fail 'missing valid current or previous Vesktop'
-  mv -T --exchange --no-copy -- "$target" "$target.previous" || fail 'rollback failed'
-  rm -f -- "$target.previous/.kaamos-backup" && printf "%s\n" kaamos >"$target.previous/.kaamos-backup" || fail "exchange complete but marker failed"
+  valid_app "$target" && marked_app "$target.previous" || fail 'missing valid current or previous Vesktop'
+  mark_app "$target" || fail 'cannot prepare rollback marker'
+  exchange "$target" "$target.previous" || fail 'rollback failed'
   echo 'Exchanged current and previous Vesktop. Relaunch the app.'
   exit 0
 fi
@@ -108,12 +132,27 @@ vesktop_up() (
       fail "refusing downgrade from $current to $tag"
     fi
   fi
-  # The build and destination share a filesystem. After exchange the old
-  # installation occupies the build output path and is cleaned with the source.
+  # An interruption can arrive just after mv succeeds. Inspect directory
+  # identities to decide whether we still hold the user's install in the build.
   work=$(mktemp -d -- "$PWD/.vesktop-build.XXXXXXXX") || exit 1
+  pending=0
+  recover() {
+    if [[ $(directory_id "$app") == "$original_id" ]] ||
+       [[ -d $previous && $(directory_id "$previous") == "$original_id" ]]; then
+      return 0
+    fi
+    [[ $(directory_id "$new") == "$original_id" &&
+       $(directory_id "$app") == "$built_id" ]] || return 1
+    exchange "$app" "$new" || return 1
+    error 'restored the original Vesktop installation'
+  }
   cleanup() {
     result=$?
     trap - EXIT
+    trap '' HUP INT TERM
+    if (( pending )) && ! recover; then
+      fail "cannot finish rollback. Kept build and recovery files at $work"
+    fi
     rm -rf --one-file-system -- "$work" || fail "cleanup incomplete at $work"
     exit "$result"
   }
@@ -147,19 +186,21 @@ vesktop_up() (
     valid_app "$app" || fail "destination changed: $app"
     previous=$app.previous
     if [[ -e $previous || -L $previous ]]; then
-      valid_app "$previous" && [[ -f $previous/.kaamos-backup ]] ||
-        fail 'unrecognized vesktop.previous directory'
+      marked_app "$previous" || fail 'unrecognized vesktop.previous directory'
     fi
-    cp -a --reflink=auto -- "$app" "$work/saved" || fail 'backup failed'
-    printf '%s\n' kaamos >"$work/.marker" &&
-      mv -T -- "$work/.marker" "$work/saved/.kaamos-backup" || fail 'backup marker failed'
+    mark_app "$app" || fail 'cannot prepare backup marker'
+    original_id=$(directory_id "$app") && built_id=$(directory_id "$new") ||
+      fail 'cannot identify Vesktop directories'
+    pending=1
+    exchange "$new" "$app" ||
+      fail 'Vesktop exchange failed. Check GNU mv --exchange and filesystem support'
+    # The displaced app is now at $new. Keep the older backup until this point.
     if [[ -e $previous ]]; then
-      mv -T --exchange --no-copy -- "$work/saved" "$previous" || fail 'backup rotation failed'
+      exchange "$new" "$previous" || fail 'backup rotation failed'
     else
-      mv -T -- "$work/saved" "$previous" || fail 'backup installation failed'
+      mv -T --no-copy -- "$new" "$previous" || fail 'backup installation failed'
     fi
-    mv -T --exchange --no-copy -- "$new" "$app" ||
-      fail 'Vesktop exchange failed; check GNU mv --exchange and filesystem support'
+    pending=0
   else
     mv -T -- "$new" "$app" || fail 'cannot install Vesktop'
   fi
@@ -172,7 +213,8 @@ stage() {
   "$2" || {
     code=$?
     error "$1 failed (exit $code)"
-    (( code < 128 )) || exit "$code"
+    # git pull --ff-only reports ordinary divergence as 128.
+    case $code in 129|130|131|137|143) exit "$code" ;; esac
     failed=1
   }
 }

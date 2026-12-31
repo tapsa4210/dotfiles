@@ -1,0 +1,103 @@
+#!/bin/bash
+# No display, D-Bus or live bspwm session is used.
+set -eu
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+children=()
+cleanup() {
+  for pid in "${children[@]}"; do kill "$pid" 2>/dev/null || :; done
+  rm -rf -- "$tmp"
+}
+trap cleanup EXIT
+export HOME=$tmp PATH=$tmp/bin:$PATH XDG_STATE_HOME=$tmp/state XDG_RUNTIME_DIR=$tmp/run
+export DISPLAY=:77 BSPWM_SOCKET=$tmp/socket
+mkdir -p "$tmp"/{bin,run,.config/wallpapers,Kuvat/Tausta,state/kaamos}
+cp -a theme bspwm "$HOME/.config/"
+cat >"$tmp/bin/magick" <<'STUB'
+#!/bin/bash
+output=${!#}
+cp "$1" "${output#png:}"
+STUB
+cat >"$tmp/bin/xdotool" <<'STUB'
+#!/bin/bash
+case $1 in
+  getdisplaygeometry) echo '32 24' ;;
+  windowsize) echo "$*" >>"$HOME/geometry" ;;
+  *) exit 2 ;;
+esac
+STUB
+cat >"$tmp/bin/feh" <<'STUB'
+#!/bin/bash
+cp "${!#}" "$HOME/desktop"
+STUB
+cat >"$tmp/bin/mv" <<'STUB'
+#!/bin/bash
+case "${FAULT:-}:${!#}" in
+  history:*/wallpapers|image:*/lock.png) exit 1 ;;
+  interrupt:*/lock.png)
+    /usr/bin/mv "$@" || exit 1
+    kill -TERM "$PPID"
+    exit 0 ;;
+esac
+exec /usr/bin/mv "$@"
+STUB
+cat >"$tmp/bin/bspc" <<'STUB'
+#!/bin/sh
+case "$*" in
+  'query -D -d focused') echo 0xA ;;
+  'query -D -d 0xA --names') echo 1 ;;
+  'query -T -d 0xA') echo '{"root":null}' ;;
+  'query -D -n 11.floating') echo 0xB ;;
+  'query -D -n 22.floating') echo 0xA ;;
+  *) exit 1 ;;
+esac
+STUB
+chmod +x "$tmp/bin/"*
+ln -s /bin/true "$tmp/bin/notify-send"
+ln -s /bin/true "$tmp/bin/polybar-msg"
+wall=$HOME/.config/theme/wallpaper
+settings=$HOME/.config/theme/settings
+images=$HOME/.config/wallpapers
+history=$XDG_STATE_HOME/kaamos/wallpapers
+lock=$HOME/Kuvat/Tausta/lock.png
+sed -i 's/baltic-light/custom/' "$settings"
+for name in baltic-light custom next original; do echo "$name" >"$images/$name.png"; done
+printf '%s\n' "$images/original.png" "$images/next.png" >"$history"
+cp "$history" "$tmp/before"
+cp "$images/original.png" "$tmp/desktop"
+cp "$tmp/desktop" "$lock"
+for fault in image history interrupt; do
+  if FAULT=$fault "$wall" previous; then exit 1; fi
+  cmp "$images/original.png" "$tmp/desktop"
+  cmp "$tmp/desktop" "$lock"
+  cmp "$tmp/before" "$history"
+done
+rm "$lock"
+if FAULT=history "$wall" previous; then exit 1; fi
+[[ ! -e $lock ]]
+"$wall" reset
+cmp "$images/custom.png" "$tmp/desktop"
+cmp "$tmp/desktop" "$lock"
+sed -i 's/custom.png/next.png/' "$settings"
+( . "$settings"; [[ $wallpaper == "$images/next.png" ]] )
+"$wall" previous
+cmp "$images/original.png" "$lock"
+
+# A window that moved to desktop B must not receive A's saved coordinates.
+printf '11 1 2 3 4\n22 5 6 7 8\n' >"$tmp/run/bspwm-positions-1"
+"$HOME/.config/bspwm/toggle-tiling"
+[[ $(<"$tmp/geometry") == 'windowsize 22 7 8 windowmove 22 5 6' ]]
+
+# Test the ownership filter with processes created solely for this test.
+. "$HOME/.config/bspwm/lib.sh"
+KAAMOS_BAR_SESSION=$bar_session sleep 30 &
+owned=$!
+children+=("$owned")
+KAAMOS_BAR_SESSION=":78|$BSPWM_SOCKET" sleep 30 &
+children+=("$!")
+for attempt in {1..20}; do
+  [[ $(bar_pids sleep) != "$owned" ]] || break
+  sleep 0.05
+done
+[[ $(bar_pids sleep) == "$owned" ]]
+echo 'PASS desktop'

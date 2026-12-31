@@ -33,9 +33,11 @@ check grep -Fx 'Exec=dbus-run-session bspwm' /usr/share/xsessions/kaamos.desktop
 echo '==> Runit'
 if [[ ${1:-} == --full ]]; then
   check sudo sv status /var/service/*
+  check sudo sv -w 5 check /var/service/*
   check sudo xbps-pkgdb -a
 else
   check sv status /var/service/*
+  check sv -w 5 check /var/service/*
   echo 'Use health --full for privileged service and package checks.'
 fi
 exit "$rc"
