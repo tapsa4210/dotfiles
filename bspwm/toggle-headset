@@ -1,0 +1,57 @@
+#!/bin/sh
+# Switch the connected Bluetooth headset without storing a device address.
+# shellcheck source=lib.sh
+. "${0%/*}/lib.sh"
+lock headset
+
+notify() {
+  printf '%s\n' "$1"
+  notify-send -t 2200 -h string:x-dunst-stack-tag:headset "Bluetooth audio" "$1" || :
+}
+fail() { notify "$1"; exit 1; }
+
+cards=$(pactl -f json list cards) || fail "Cannot reach PipeWire Pulse."
+bt=$(printf '%s' "$cards" | jq -c '[.[] | select(.name | startswith("bluez_card."))]') ||
+  fail "Cannot read Bluetooth devices."
+case $(printf '%s' "$bt" | jq length) in
+  0) fail "Connect your Bluetooth headphones first." ;;
+  1) ;;
+  *) fail "Multiple Bluetooth devices connected. Connect only the headset." ;;
+esac
+card=$(printf '%s' "$bt" | jq -r '.[0].name')
+active=$(printf '%s' "$bt" | jq -r '.[0].active_profile')
+case $active in
+  a2dp-sink*) pattern='^(headset-head-unit|handsfree-head-unit)($|-)'; mode=mic ;;
+  *) pattern='^a2dp-sink($|-)'; mode=music ;;
+esac
+
+# Use the highest priority available codec, including codec-specific names.
+target=$(printf '%s' "$bt" | jq -er --arg pattern "$pattern" '
+  .[0].profiles | to_entries
+  | map(select((.key | test($pattern)) and .value.available != false and .value.available != "no"))
+  | max_by(.value.priority).key // empty') ||
+  fail "No available $mode profile. Reconnect your headphones."
+pactl set-card-profile "$card" "$target" || fail "Could not switch to $target."
+
+if [ "$mode" = music ]; then
+  notify "High-quality playback (A2DP)"
+  exit 0
+fi
+
+# PipeWire creates the microphone asynchronously. Ignore monitor sources.
+# Names may contain colon-separated or underscore-separated addresses.
+address=${card#bluez_card.}
+tries=0
+while [ "$tries" -lt 20 ]; do
+  mic=$(pactl -f json list sources | jq -r --arg addr "$address" '
+    [.[] | .name | select(startswith("bluez_input.") or startswith("bluez_source."))
+     | select(endswith(".monitor") | not)
+     | select(ascii_downcase | gsub(":"; "_") | contains($addr | ascii_downcase))][0] // empty')
+  if [ -n "$mic" ] && pactl set-default-source "$mic"; then
+    notify "Headset mode · Bluetooth mic selected"
+    exit 0
+  fi
+  tries=$((tries + 1))
+  sleep 0.1
+done
+fail "Headset mode active. Select the mic in your call app."

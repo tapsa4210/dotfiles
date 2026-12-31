@@ -15,6 +15,8 @@ super + e
     thunar
 super + m
     ~/.config/bspwm/spotify
+super + shift + m
+    ~/.config/bspwm/toggle-headset
 
 # --- Kaamos ---
 super + w
